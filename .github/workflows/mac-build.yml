@@ -1,0 +1,33 @@
+name: Mac build
+
+on:
+  pull_request:
+    paths:
+      - "Sources/**"
+      - "Tests/**"
+      - "scripts/**"
+      - "Package.swift"
+      - ".github/workflows/mac-build.yml"
+
+permissions:
+  contents: read
+
+# A new push replaces the run in progress, to save macOS minutes.
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: swift test
+      - name: Build app
+        run: scripts/build-app.sh
+      - name: Check bundle
+        run: |
+          plutil -lint build/Perch.app/Contents/Info.plist
+          codesign --verify --strict build/Perch.app
