@@ -29,6 +29,15 @@ public struct NowPlaying: Equatable, Sendable {
         self.capturedAt = capturedAt
     }
 
+    /// "Artist · Album", leaving out whichever is missing.
+    public var subtitle: String {
+        [artist, album].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    public func isSameTrack(as other: NowPlaying) -> Bool {
+        (player, title, artist, album) == (other.player, other.title, other.artist, other.album)
+    }
+
     /// The position now, carried forward from the last time the player was asked.
     public func position(at date: Date) -> TimeInterval {
         let elapsed = isPlaying ? max(0, date.timeIntervalSince(capturedAt)) : 0

@@ -55,6 +55,28 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertNil(NowPlaying.preferred(among: []))
     }
 
+    func testSubtitleSkipsMissingParts() throws {
+        var track = try XCTUnwrap(parse(.spotify, ["playing", "Song", "Artist", "Album", "1", "0", ""]))
+        XCTAssertEqual(track.subtitle, "Artist · Album")
+        track.album = ""
+        XCTAssertEqual(track.subtitle, "Artist")
+    }
+
+    func testSameTrackIgnoresPositionButNotAlbum() throws {
+        let track = try XCTUnwrap(parse(.appleMusic, ["playing", "Song", "Artist", "Album", "9", "0", ""]))
+        var other = track
+        other.position = 5
+        other.isPlaying = false
+        XCTAssertTrue(track.isSameTrack(as: other))
+        other.album = "Live"
+        XCTAssertFalse(track.isSameTrack(as: other))
+    }
+
+    func testArtworkScriptEscapesThePath() {
+        let script = MediaPlayer.appleMusicArtworkScript(savingTo: "/tmp/a\"b\\c")
+        XCTAssertTrue(script.contains(#"POSIX file "/tmp/a\"b\\c""#), script)
+    }
+
     func testPlaybackTime() {
         XCTAssertEqual(playbackTime(187.9), "3:07")
         XCTAssertEqual(playbackTime(3723), "1:02:03")
@@ -133,7 +155,7 @@ final class AppleMusicScriptTests: XCTestCase {
     func testScriptsCompile() throws {
         let player = MediaPlayer.appleMusic
         let commands: [MediaPlayer.Command] = [.playPause, .next, .previous]
-        for source in [player.statusScript] + commands.map(player.script(for:)) {
+        for source in [player.statusScript, MediaPlayer.appleMusicArtworkScript(savingTo: "/tmp/cover")] + commands.map(player.script(for:)) {
             let script = try XCTUnwrap(NSAppleScript(source: source))
             var error: NSDictionary?
             XCTAssertTrue(script.compileAndReturnError(&error), "\(error ?? [:]) in \(source)")

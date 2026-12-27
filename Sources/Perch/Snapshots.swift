@@ -22,14 +22,20 @@ enum Snapshots {
             model.modules.select(.calendar)
             model.calendar.showSample([], access: .notAsked)
         }
-        try render(SettingsView(model: sampleModel()), size: CGSize(width: 380, height: 340))
+        try write("8-media-no-cover", to: folder) { model in
+            model.modules.select(.media)
+            var track = model.media.nowPlaying
+            track?.artworkURL = nil
+            model.media.showSample(track)
+        }
+        try render(SettingsView(model: try sampleModel()), size: CGSize(width: 380, height: 340))
             .write(to: folder.appendingPathComponent("7-settings.png"))
     }
 
     private static func write(
         _ name: String, to folder: URL, configure: (AppModel) throws -> Void
     ) throws {
-        let model = sampleModel()
+        let model = try sampleModel()
         try configure(model)
         let scene = ZStack(alignment: .top) {
             LinearGradient(colors: [.indigo, .orange], startPoint: .top, endPoint: .bottom)
@@ -41,7 +47,7 @@ enum Snapshots {
     }
 
     /// A 14-inch MacBook Pro with a track playing and a few events.
-    private static func sampleModel() -> AppModel {
+    private static func sampleModel() throws -> AppModel {
         let model = AppModel()
         model.modules = ModuleSelection()
         model.stripEnabled = true
@@ -53,9 +59,11 @@ enum Snapshots {
         ))
         let now = Date()
         let fields = ["playing", "Sample Song", "Sample Artist", "Sample Album", "215000", "83", ""]
-        model.media.showSample(NowPlaying(
+        var track = NowPlaying(
             player: .spotify, scriptOutput: fields.joined(separator: "\u{1F}"), capturedAt: now
-        ))
+        )
+        track?.artworkURL = try sampleCover()
+        model.media.showSample(track)
         func event(_ title: String, inMinutes minutes: Double) -> AgendaEvent {
             let start = now.addingTimeInterval(minutes * 60)
             return AgendaEvent(id: title, title: title, start: start, end: start.addingTimeInterval(1800))
@@ -66,6 +74,16 @@ enum Snapshots {
             event("Lunch with Sam", inMinutes: 95),
         ], access: .granted)
         return model
+    }
+
+    private static func sampleCover() throws -> URL {
+        let art = ZStack {
+            LinearGradient(colors: [.pink, .purple, .blue], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(.white.opacity(0.25)).frame(width: 90).offset(x: 40, y: 40)
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("perch-sample-cover.png")
+        try render(art, size: CGSize(width: 150, height: 150)).write(to: file)
+        return file
     }
 
     private static func sampleFiles() throws -> [URL] {

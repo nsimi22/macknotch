@@ -42,7 +42,7 @@ Each pull request also saves pictures of the app, under `ui-screenshots` on its 
 ## Known limits
 
 - One screen at a time: the one with the notch, or else the main one.
-- Apple Music artwork is not shown yet. Spotify artwork loads from Spotify's servers.
+- Spotify artwork loads from Spotify's servers. Some streamed Apple Music tracks have no artwork to show.
 - Browser audio and other players are not supported.
 
 Perch is an independent project with its own code, and is not affiliated with other notch apps.

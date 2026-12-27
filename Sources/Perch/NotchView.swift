@@ -39,10 +39,14 @@ private struct LiveStrip: View {
                 .frame(width: 20, height: 20)
                 .frame(width: wingWidth)
             Spacer(minLength: 0)
-            Image(systemName: "waveform")
-                .symbolEffect(.variableColor.iterative)
-                .foregroundStyle(.white.opacity(0.8))
-                .frame(width: wingWidth)
+            // The animation dims parts of the icon, so a still copy behind it keeps it readable.
+            ZStack {
+                Image(systemName: "waveform").foregroundStyle(.white.opacity(0.6))
+                Image(systemName: "waveform")
+                    .symbolEffect(.variableColor.iterative)
+                    .foregroundStyle(.white)
+            }
+            .frame(width: wingWidth)
         }
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .ignore)

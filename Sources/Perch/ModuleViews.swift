@@ -28,6 +28,22 @@ struct Artwork: View {
     }
 }
 
+/// The system progress bar turns grey in windows that are not active, and the notch never is.
+private struct ProgressBar: View {
+    let value: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule().fill(.white.opacity(0.2))
+            Capsule().fill(.white).frame(width: proxy.size.width * value)
+        }
+        .frame(height: 5)
+        .accessibilityElement()
+        .accessibilityLabel("Progress")
+        .accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
+    }
+}
+
 struct MediaView: View {
     let media: MediaController
 
@@ -35,11 +51,12 @@ struct MediaView: View {
         if let track = media.nowPlaying {
             HStack(spacing: 18) {
                 Artwork(url: track.artworkURL, cornerRadius: 12)
-                    .frame(width: 130, height: 130)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(track.title).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                    Text(track.artist).foregroundStyle(.white.opacity(0.7))
-                    Spacer(minLength: 0)
+                    .frame(width: 146, height: 146)
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(track.title).font(.title2.weight(.semibold)).foregroundStyle(.white)
+                        Text(track.subtitle).foregroundStyle(.white.opacity(0.7))
+                    }
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         progress(of: track, at: context.date)
                     }
@@ -59,8 +76,8 @@ struct MediaView: View {
     }
 
     private func progress(of track: NowPlaying, at date: Date) -> some View {
-        VStack(spacing: 2) {
-            ProgressView(value: track.progress(at: date)).tint(.white)
+        VStack(spacing: 5) {
+            ProgressBar(value: track.progress(at: date))
             HStack {
                 Text(playbackTime(track.position(at: date)))
                 Spacer()

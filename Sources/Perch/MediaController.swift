@@ -12,6 +12,7 @@ final class MediaController {
 
     @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private var needsAnotherRefresh = false
+    @ObservationIgnored private var artworkFile: URL?
     @ObservationIgnored private var listener: PlayerListener?
 
     func start() {
@@ -52,8 +53,27 @@ final class MediaController {
                 found.append(track)
             }
         }
-        nowPlaying = NowPlaying.preferred(among: found)
+        var track = NowPlaying.preferred(among: found)
+        if let current = nowPlaying, track?.artworkURL == nil, track?.isSameTrack(as: current) == true {
+            track?.artworkURL = current.artworkURL
+        }
+        nowPlaying = track
         isPermissionDenied = denied && found.isEmpty
+
+        // The cover comes after the rest, so a slow one does not hold up the title.
+        if track?.player == .appleMusic, track?.artworkURL == nil {
+            nowPlaying?.artworkURL = await saveAppleMusicArtwork()
+        }
+    }
+
+    /// Each cover gets a new file name, because the image view reloads only when the URL changes.
+    private func saveAppleMusicArtwork() async -> URL? {
+        if let artworkFile { try? FileManager.default.removeItem(at: artworkFile) }
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("perch-cover-\(UUID().uuidString)")
+        artworkFile = file
+        _ = await runAppleScript(MediaPlayer.appleMusicArtworkScript(savingTo: file.path))
+        return FileManager.default.fileExists(atPath: file.path) ? file : nil
     }
 
     private static func isRunning(_ player: MediaPlayer) -> Bool {

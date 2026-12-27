@@ -45,6 +45,20 @@ public enum MediaPlayer: String, CaseIterable, Sendable {
         "tell application id \"\(bundleID)\" to \(command.rawValue)"
     }
 
+    /// Saves the current track's cover to a file. Only Music needs this, since Spotify gives a
+    /// web address instead. Fails without creating the file when the track has no cover.
+    public static func appleMusicArtworkScript(savingTo path: String) -> String {
+        let escaped = path
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        return """
+        tell application id "\(MediaPlayer.appleMusic.bundleID)" to set cover to raw data of artwork 1 of current track
+        set output to open for access POSIX file "\(escaped)" with write permission
+        write cover to output
+        close access output
+        """
+    }
+
     /// Prints the fields `NowPlaying.init(player:scriptOutput:capturedAt:)` reads, or just
     /// "stopped". Only run it while the player is open, since AppleScript would launch it.
     public var statusScript: String {
