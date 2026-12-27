@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// The facts about a screen that decide where the notch goes. Coordinates are AppKit's:
