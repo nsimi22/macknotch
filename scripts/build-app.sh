@@ -31,9 +31,17 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>$NAME shows and controls what is playing in Spotify and Music.</string>
+    <string>$NAME controls Spotify and Music, and switches dark mode.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>$NAME shows your upcoming events in the notch.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>$NAME shows, adds, and completes your reminders in the notch.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>$NAME shows your camera as a mirror when you turn it on.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key><true/>
+    </dict>
 </dict>
 </plist>
 PLIST

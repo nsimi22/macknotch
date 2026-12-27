@@ -24,8 +24,8 @@ final class NotchGeometryTests: XCTestCase {
     func testStripWidensBothSidesEqually() {
         let plain = notched.windowFrame(for: notched.closedSize(showsStrip: false))
         let strip = notched.windowFrame(for: notched.closedSize(showsStrip: true))
-        XCTAssertEqual(plain.minX - strip.minX, 40)
-        XCTAssertEqual(strip.maxX - plain.maxX, 40)
+        XCTAssertEqual(plain.minX - strip.minX, 52)
+        XCTAssertEqual(strip.maxX - plain.maxX, 52)
     }
 
     func testScreenWithoutNotchIsCenteredOnThatScreen() {
@@ -86,7 +86,7 @@ final class NotchStateMachineTests: XCTestCase {
 
 final class ModuleSelectionTests: XCTestCase {
     func testTurningOffCurrentModuleMovesToFirstVisible() {
-        var selection = ModuleSelection()
+        var selection = ModuleSelection(enabled: [.media, .calendar, .shelf])
         selection.select(.shelf)
         selection.setEnabled(.shelf, false)
         XCTAssertEqual(selection.current, .media)
@@ -94,7 +94,7 @@ final class ModuleSelectionTests: XCTestCase {
     }
 
     func testTurningOffAnotherModuleKeepsCurrent() {
-        var selection = ModuleSelection()
+        var selection = ModuleSelection(enabled: [.media, .calendar, .shelf])
         selection.select(.shelf)
         selection.setEnabled(.media, false)
         XCTAssertEqual(selection.current, .shelf)

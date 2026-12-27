@@ -6,9 +6,26 @@ struct SettingsView: View {
     @Bindable var model: AppModel
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
+    @Bindable private var lyrics: LyricsStore
+
+    init(model: AppModel) {
+        self.model = model
+        lyrics = model.lyrics
+    }
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Snap windows by dragging them to the notch", isOn: $model.snapsWindows)
+                    .onChange(of: model.snapsWindows) { _, isOn in
+                        if isOn, !WindowSnapper.isAllowed { WindowSnapper.requestAccess() }
+                    }
+                Toggle("Show lyrics", isOn: $lyrics.isEnabled)
+            } header: {
+                Text("Extras")
+            } footer: {
+                Text("Snapping needs Accessibility permission. Lyrics send the song's title and artist to lrclib.net.")
+            }
             Section("Modules") {
                 ForEach(NotchModule.allCases) { module in
                     Toggle(isOn: Binding(
@@ -20,7 +37,9 @@ struct SettingsView: View {
                 }
             }
             Section("General") {
-                Toggle("Show what is playing when closed", isOn: $model.stripEnabled)
+                Toggle("Show live activities when closed", isOn: $model.stripEnabled)
+                Toggle("Show on all displays", isOn: $model.usesAllDisplays)
+                Toggle("Open with \(Shortcut.label)", isOn: $model.shortcutEnabled)
                 Toggle("Open at login", isOn: Binding(get: { launchesAtLogin }, set: setLaunchesAtLogin))
                 if let loginError {
                     Text(loginError).font(.caption).foregroundStyle(.red)
@@ -28,7 +47,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 380, height: 340)
+        .frame(width: 420, height: 560)
     }
 
     private func setLaunchesAtLogin(_ isOn: Bool) {

@@ -28,8 +28,5 @@ final class ShelfStore {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    func airDrop() {
-        NSApp.activate(ignoringOtherApps: true)
-        NSSharingService(named: .sendViaAirDrop)?.perform(withItems: list.files)
-    }
+    func airDrop() { FileActions.airDrop(list.files) }
 }

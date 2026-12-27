@@ -4,20 +4,40 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let model = AppModel()
-    private var notch: NotchController?
+    // Made on launch, not with the delegate, so that drawing sample pictures loads nothing.
+    private lazy var model = AppModel()
+    private var notches: NotchManager?
+    private var snapper: WindowSnapper?
+    private var shortcut: Shortcut?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
+    private var moduleWindows: [NotchModule: NSWindow] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.openSettings = { [weak self] in self?.showSettings() }
-        model.media.start()
-        model.calendar.start()
-        notch = NotchController(model: model)
-        installStatusItem()
+        model.openWindow = { [weak self] in self?.showWindow(for: $0) }
+        model.start()
+
+        let notches = NotchManager(model: model)
+        self.notches = notches
+        model.displaysChanged = { [weak notches] in notches?.update() }
+        snapper = WindowSnapper(model: model, notches: notches)
+
+        let shortcut = Shortcut { [weak notches] in notches?.current?.toggle() }
+        shortcut.setEnabled(model.shortcutEnabled)
+        self.shortcut = shortcut
+        model.shortcutChanged = { [weak self] in
+            guard let self else { return }
+            self.shortcut?.setEnabled(self.model.shortcutEnabled)
+        }
+        installMenus()
     }
 
-    private func installStatusItem() {
+    func applicationWillTerminate(_ notification: Notification) {
+        model.usage.flush()
+    }
+
+    private func installMenus() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(
             systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: AppInfo.name
@@ -32,18 +52,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ))
         item.menu = menu
         statusItem = item
+
+        // Never visible, but without an Edit menu Copy and Paste do nothing in text fields.
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let main = NSMenu()
+        main.addItem(NSMenuItem())
+        let holder = NSMenuItem()
+        holder.submenu = edit
+        main.addItem(holder)
+        NSApp.mainMenu = main
     }
 
     @objc private func showSettings() {
-        if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
-            window.title = "\(AppInfo.name) Settings"
-            window.styleMask = [.titled, .closable]
-            window.isReleasedWhenClosed = false
-            window.center()
-            settingsWindow = window
-        }
+        let window = settingsWindow ?? makeWindow("\(AppInfo.name) Settings", SettingsView(model: model))
+        settingsWindow = window
+        bringForward(window)
+    }
+
+    private func showWindow(for module: NotchModule) {
+        let window = moduleWindows[module] ?? makeWindow(
+            module.title,
+            ModuleContent(module: module, model: model)
+                .padding(16)
+                .frame(minWidth: 480, minHeight: 260)
+                .background(.black)
+                .environment(\.colorScheme, .dark)
+        )
+        window.styleMask.insert(.resizable)
+        moduleWindows[module] = window
+        bringForward(window)
+    }
+
+    private func makeWindow(_ title: String, _ content: some View) -> NSWindow {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: content))
+        window.title = title
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
+    }
+
+    private func bringForward(_ window: NSWindow) {
         NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        window.makeKeyAndOrderFront(nil)
     }
 }

@@ -10,60 +10,56 @@ enum Snapshots {
     static func write(to folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-        try write("1-closed-playing", to: folder) { $0.isOpen = false }
-        try write("2-media", to: folder) { $0.modules.select(.media) }
-        try write("3-calendar", to: folder) { $0.modules.select(.calendar) }
-        try write("4-shelf", to: folder) { model in
-            model.modules.select(.shelf)
-            model.shelf.add(try sampleFiles())
+        try scene("closed-playing", in: folder) { _, state in state.isOpen = false }
+        try scene("closed-timer", in: folder) { model, state in
+            state.isOpen = false
+            model.timer.timer.toggle(at: Date())
         }
-        try write("5-shelf-empty", to: folder) { $0.modules.select(.shelf) }
-        try write("6-calendar-not-connected", to: folder) { model in
-            model.modules.select(.calendar)
-            model.calendar.showSample([], access: .notAsked)
+        try scene("drop-files", in: folder) { _, state in state.overlay = .drop(hovered: .airDrop) }
+        try scene("snap-window", in: folder) { _, state in state.overlay = .snap(hovered: .leftHalf) }
+        for (index, module) in NotchModule.allCases.enumerated() {
+            try scene(String(format: "module-%02d-%@", index + 1, module.rawValue), in: folder) { model, _ in
+                model.modules.select(module)
+            }
         }
-        try write("8-media-no-cover", to: folder) { model in
-            model.modules.select(.media)
-            var track = model.media.nowPlaying
-            track?.artworkURL = nil
-            model.media.showSample(track)
-        }
-        try render(SettingsView(model: try sampleModel()), size: CGSize(width: 380, height: 340))
-            .write(to: folder.appendingPathComponent("7-settings.png"))
+        let settings = SettingsView(model: try sampleModel()).background(Color(nsColor: .windowBackgroundColor))
+        try render(settings, size: CGSize(width: 420, height: 560))
+            .write(to: folder.appendingPathComponent("settings.png"))
     }
 
-    private static func write(
-        _ name: String, to folder: URL, configure: (AppModel) throws -> Void
+    private static func scene(
+        _ name: String, in folder: URL, configure: (AppModel, NotchState) throws -> Void
     ) throws {
         let model = try sampleModel()
-        try configure(model)
-        let scene = ZStack(alignment: .top) {
-            LinearGradient(colors: [.indigo, .orange], startPoint: .top, endPoint: .bottom)
-            Rectangle().fill(.black.opacity(0.25)).frame(height: model.geometry.screen.menuBarHeight)
-            NotchView(model: model)
-        }
-        try render(scene, size: CGSize(width: 760, height: 260))
-            .write(to: folder.appendingPathComponent("\(name).png"))
-    }
-
-    /// A 14-inch MacBook Pro with a track playing and a few events.
-    private static func sampleModel() throws -> AppModel {
-        let model = AppModel()
-        model.modules = ModuleSelection()
-        model.stripEnabled = true
-        model.shelf.removeAll()
-        model.isOpen = true
-        model.geometry = NotchGeometry(screen: ScreenMetrics(
+        // A 14-inch MacBook Pro.
+        let state = NotchState(geometry: NotchGeometry(screen: ScreenMetrics(
             frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
             notchHeight: 32, leftAreaWidth: 663, rightAreaWidth: 664, menuBarHeight: 33
-        ))
+        )))
+        state.isOpen = true
+        try configure(model, state)
+        let scene = ZStack(alignment: .top) {
+            LinearGradient(colors: [.indigo, .orange], startPoint: .top, endPoint: .bottom)
+            Rectangle().fill(.black.opacity(0.25)).frame(height: 33)
+            NotchView(model: model, state: state)
+        }
+        try render(scene, size: CGSize(width: 780, height: 300)).write(to: folder.appendingPathComponent("\(name).png"))
+    }
+
+    private static func sampleModel() throws -> AppModel {
+        let model = AppModel(isPreview: true)
         let now = Date()
+        model.modules = ModuleSelection()
+        model.stripEnabled = true
+
         let fields = ["playing", "Sample Song", "Sample Artist", "Sample Album", "215000", "83", ""]
         var track = NowPlaying(
             player: .spotify, scriptOutput: fields.joined(separator: "\u{1F}"), capturedAt: now
         )
         track?.artworkURL = try sampleCover()
         model.media.showSample(track)
+        model.lyrics.lyrics = Lyrics(lrc: "[00:00.00]A line of sample lyrics")
+
         func event(_ title: String, inMinutes minutes: Double) -> AgendaEvent {
             let start = now.addingTimeInterval(minutes * 60)
             return AgendaEvent(id: title, title: title, start: start, end: start.addingTimeInterval(1800))
@@ -73,6 +69,81 @@ enum Snapshots {
             event("Design review", inMinutes: 40),
             event("Lunch with Sam", inMinutes: 95),
         ], access: .granted)
+
+        model.tasks.access = .granted
+        model.tasks.items = [
+            TaskItem(id: "1", title: "Send the invoice", due: now.addingTimeInterval(-2 * 86_400)),
+            TaskItem(id: "2", title: "Book flights", due: now.addingTimeInterval(86_400)),
+            TaskItem(id: "3", title: "Water the plants", due: nil),
+        ]
+        model.notes.notes = [
+            Note(text: "Shopping\nMilk\nBread\nCoffee"), Note(text: "Ideas for the talk"), Note(text: "Gift list"),
+        ]
+        model.notes.selectedID = model.notes.notes.first?.id
+        model.timer.timer = FocusTimer()
+
+        model.weather.place = WeatherPlace(name: "Sample City", latitude: 0, longitude: 0)
+        model.weather.report = WeatherReport(
+            temperature: 18, feelsLike: 17, humidity: 62, wind: 11, code: 2, isDay: true,
+            hours: (0..<9).map { .init(date: now.addingTimeInterval(Double($0) * 3600), temperature: 18 - Double($0) / 2, code: [2, 2, 3, 61, 61, 3, 1, 0, 0][$0]) },
+            days: (0..<6).map { .init(date: now.addingTimeInterval(Double($0) * 86_400), high: 20 - Double($0), low: 11, code: 2) },
+            timeZone: .current
+        )
+
+        var health = HealthLog(day: dayKey(for: now))
+        (0..<3).forEach { _ in health.addBreak() }
+        health.addWater(5)
+        health.addMindful(minutes: 2)
+        model.health.log = health
+
+        model.usage.isEnabled = true
+        var usage = UsageLog(day: dayKey(for: now))
+        for (app, minutes) in [("Safari", 96.0), ("Xcode", 74), ("Messages", 31), ("Music", 12)] {
+            usage.add(minutes * 60, to: app)
+        }
+        model.usage.log = usage
+
+        model.shelf.removeAll()
+        model.shelf.add(try sampleFiles())
+        model.clipboard.isEnabled = true
+        model.clipboard.history = ClipboardHistory()
+        ["https://example.com/report", "Meet at 6 by the station", "Order 1234"].forEach { model.clipboard.history.add($0) }
+
+        model.system.cpu = 0.34
+        model.system.memoryUsed = 11.2e9
+        model.system.memoryTotal = 17.2e9
+        model.system.diskFree = 212e9
+        model.system.diskTotal = 494e9
+        model.system.battery = 0.81
+        model.devices.devices = [
+            BluetoothDevice(name: "AirPods Pro", kind: "Headphones", batteries: [
+                .init(part: "Left", percent: 90), .init(part: "Right", percent: 85), .init(part: "Case", percent: 18),
+            ]),
+            BluetoothDevice(name: "Magic Mouse", kind: "Mouse", batteries: [.init(part: "", percent: 64)]),
+        ]
+
+        model.reviews.hasToken = true
+        if let url = URL(string: "https://github.com") {
+            model.reviews.toReview = [
+                PullRequest(id: 1, title: "Speed up the search page", repository: "sample/app", author: "sam", url: url),
+            ]
+            model.reviews.mine = [
+                PullRequest(id: 2, title: "Fix the login button", repository: "sample/app", author: "you", url: url),
+            ]
+        }
+        let log = #"{"type":"assistant","cwd":"/Users/me/sample-app","message":{"content":"All tests pass now."}}"#
+        model.agents.sessions = [0.0, 1500].compactMap {
+            AgentSession(id: "\($0)", log: log, updatedAt: now.addingTimeInterval(-$0))
+        }
+        model.assistant.isAvailable = true
+        model.assistant.models = ["sample-model"]
+        model.assistant.model = "sample-model"
+        model.assistant.prompt = "What is a good name for a bird app?"
+        model.assistant.reply = "Perch works well: it is short, and easy to remember."
+        model.prompterText = "Hello, and welcome. Today I want to show you something new."
+        model.launcher.apps = ["Safari", "Calendar", "Music"].map { name in
+            URL(fileURLWithPath: name == "Safari" ? "/Applications/Safari.app" : "/System/Applications/\(name).app")
+        }
         return model
     }
 
@@ -82,7 +153,9 @@ enum Snapshots {
             Circle().fill(.white.opacity(0.25)).frame(width: 90).offset(x: 40, y: 40)
         }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("perch-sample-cover.png")
-        try render(art, size: CGSize(width: 150, height: 150)).write(to: file)
+        if !FileManager.default.fileExists(atPath: file.path) {
+            try render(art, size: CGSize(width: 150, height: 150)).write(to: file)
+        }
         return file
     }
 
@@ -102,8 +175,8 @@ enum Snapshots {
         let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host
-        // Gives SwiftUI time to lay out and load icons.
-        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        // Gives SwiftUI time to lay out and load images.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         guard let bitmap = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,

@@ -6,12 +6,6 @@ import PerchCore
 @MainActor
 @Observable
 final class CalendarStore {
-    enum Access {
-        case notAsked
-        case denied
-        case granted
-    }
-
     private(set) var access: Access = .notAsked
     private(set) var events: [AgendaEvent] = []
 
@@ -34,11 +28,7 @@ final class CalendarStore {
     }
 
     func refresh() {
-        switch EKEventStore.authorizationStatus(for: .event) {
-        case .fullAccess: access = .granted
-        case .notDetermined: access = .notAsked
-        default: access = .denied
-        }
+        access = Access(EKEventStore.authorizationStatus(for: .event))
         guard access == .granted else {
             events = []
             return
@@ -56,6 +46,16 @@ final class CalendarStore {
                     isAllDay: event.isAllDay
                 )
             }
+    }
+}
+
+extension Access {
+    init(_ status: EKAuthorizationStatus) {
+        self = switch status {
+        case .fullAccess: .granted
+        case .notDetermined: .notAsked
+        default: .denied
+        }
     }
 }
 

@@ -34,7 +34,7 @@ public struct ScreenMetrics: Equatable, Sendable {
 }
 
 public struct NotchGeometry: Equatable, Sendable {
-    public static let openContentSize = CGSize(width: 640, height: 190)
+    public static let openContentSize = CGSize(width: 720, height: 244)
     static let fallbackNotchWidth: CGFloat = 190
     static let minimumBarHeight: CGFloat = 24
 
@@ -59,7 +59,7 @@ public struct NotchGeometry: Equatable, Sendable {
     }
 
     /// Width added on each side of the closed notch while the live strip is showing.
-    public var stripWingWidth: CGFloat { notchSize.height + 8 }
+    public var stripWingWidth: CGFloat { max(notchSize.height + 8, 52) }
 
     public func closedSize(showsStrip: Bool) -> CGSize {
         CGSize(

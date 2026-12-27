@@ -2,9 +2,33 @@ import AppKit
 import PerchCore
 import SwiftUI
 
-func openPrivacySettings(_ pane: String) {
-    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
-        NSWorkspace.shared.open(url)
+/// The screen for one module, used in the notch and in module windows.
+struct ModuleContent: View {
+    let module: NotchModule
+    let model: AppModel
+
+    var body: some View {
+        switch module {
+        case .dashboard: DashboardView(model: model)
+        case .media: MediaView(media: model.media, lyrics: model.lyrics, isPreview: model.isPreview)
+        case .calendar: CalendarView(calendar: model.calendar)
+        case .day: DayView(model: model)
+        case .tasks: TasksView(tasks: model.tasks)
+        case .notes: NotesView(notes: model.notes)
+        case .timer: TimerView(store: model.timer)
+        case .weather: WeatherView(weather: model.weather, isPreview: model.isPreview)
+        case .health: HealthView(health: model.health)
+        case .screenTime: ScreenTimeView(usage: model.usage)
+        case .shelf: ShelfView(shelf: model.shelf)
+        case .clipboard: ClipboardView(clipboard: model.clipboard)
+        case .system: SystemView(system: model.system, isPreview: model.isPreview)
+        case .devices: DevicesView(devices: model.devices, isPreview: model.isPreview)
+        case .reviews: ReviewsView(reviews: model.reviews, isPreview: model.isPreview)
+        case .agents: AgentsView(agents: model.agents, isPreview: model.isPreview)
+        case .assistant: AssistantView(assistant: model.assistant, isPreview: model.isPreview)
+        case .prompter: PrompterView(model: model)
+        case .mirror: MirrorView()
+        }
     }
 }
 
@@ -28,37 +52,34 @@ struct Artwork: View {
     }
 }
 
-/// The system progress bar turns grey in windows that are not active, and the notch never is.
-private struct ProgressBar: View {
-    let value: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            Capsule().fill(.white.opacity(0.2))
-            Capsule().fill(.white).frame(width: proxy.size.width * value)
-        }
-        .frame(height: 5)
-        .accessibilityElement()
-        .accessibilityLabel("Progress")
-        .accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
-    }
-}
-
 struct MediaView: View {
     let media: MediaController
+    let lyrics: LyricsStore
+    let isPreview: Bool
 
     var body: some View {
+        content.task(id: media.nowPlaying?.title) {
+            if !isPreview { await lyrics.load(for: media.nowPlaying) }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if let track = media.nowPlaying {
             HStack(spacing: 18) {
                 Artwork(url: track.artworkURL, cornerRadius: 12)
                     .frame(width: 146, height: 146)
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(track.title).font(.title2.weight(.semibold)).foregroundStyle(.white)
                         Text(track.subtitle).foregroundStyle(.white.opacity(0.7))
                     }
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        progress(of: track, at: context.date)
+                        VStack(alignment: .leading, spacing: 10) {
+                            if let line = lyrics.lyrics?.line(at: track.position(at: context.date)), !line.isEmpty {
+                                Text(line).font(.callout.italic()).foregroundStyle(.white.opacity(0.9))
+                            }
+                            progress(of: track, at: context.date)
+                        }
                     }
                     controls(isPlaying: track.isPlaying)
                 }

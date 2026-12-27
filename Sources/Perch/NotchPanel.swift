@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A borderless window that floats over the menu bar and never takes keyboard focus.
+/// A borderless window that floats over the menu bar. It takes the keyboard only when a text
+/// field in it is clicked, and never makes Perch the active app.
 final class NotchPanel: NSPanel {
     init() {
         super.init(
@@ -15,16 +16,22 @@ final class NotchPanel: NSPanel {
         isMovable = false
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
+        becomesKeyOnlyIfNeeded = true
     }
 
-    override var canBecomeKey: Bool { false }
+    var onCancel: () -> Void = {}
+
+    override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// The Escape key.
+    override func cancelOperation(_ sender: Any?) { onCancel() }
 
     /// AppKit would otherwise push the window down below the menu bar.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
-/// The panel never becomes key, so without this every first click would be swallowed.
+/// The panel is rarely the key window, so without this every first click would be swallowed.
 final class NotchHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
@@ -32,8 +39,8 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
 /// Reports the pointer arriving and files being dragged in.
 final class NotchContainerView: NSView {
     var onPointerEntered: () -> Void = {}
-    var acceptsFiles: () -> Bool = { false }
-    var onFilesEntered: () -> Void = {}
+    /// Also called as the files move.
+    var onFilesOver: () -> Void = {}
     var onFilesExited: () -> Void = {}
     var onFilesDropped: ([URL]) -> Void = { _ in }
 
@@ -52,13 +59,15 @@ final class NotchContainerView: NSView {
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         // A drag with a source inside this app is a file on its way out of the shelf.
-        guard sender.draggingSource == nil, acceptsFiles(), !files(in: sender).isEmpty else { return [] }
-        onFilesEntered()
+        guard sender.draggingSource == nil, !files(in: sender).isEmpty else { return [] }
+        onFilesOver()
         return .copy
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        sender.draggingSource == nil && acceptsFiles() ? .copy : []
+        guard sender.draggingSource == nil else { return [] }
+        onFilesOver()
+        return .copy
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
@@ -67,7 +76,7 @@ final class NotchContainerView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         let urls = files(in: sender)
-        guard !urls.isEmpty else { return false }
+        guard sender.draggingSource == nil, !urls.isEmpty else { return false }
         onFilesDropped(urls)
         return true
     }

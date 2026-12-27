@@ -48,8 +48,9 @@ final class MediaController {
         var denied = false
         for player in MediaPlayer.allCases where Self.isRunning(player) {
             let result = await runAppleScript(player.statusScript)
-            denied = denied || result.isPermissionDenied
-            if let track = NowPlaying(player: player, scriptOutput: result.output, capturedAt: Date()) {
+            // -1743 is errAEEventNotPermitted.
+            denied = denied || result.errorText.contains("-1743")
+            if let track = NowPlaying(player: player, scriptOutput: String(decoding: result.output, as: UTF8.self), capturedAt: Date()) {
                 found.append(track)
             }
         }
@@ -115,36 +116,4 @@ private final class PlayerListener: NSObject {
     }
 
     @objc private func playerChanged() { onChange() }
-}
-
-private struct ScriptResult: Sendable {
-    var output: String
-    var isPermissionDenied: Bool
-}
-
-/// Runs AppleScript in a separate process, so a slow player cannot freeze the notch.
-private func runAppleScript(_ source: String) async -> ScriptResult {
-    await withCheckedContinuation { continuation in
-        let process = Process()
-        let output = Pipe()
-        let errors = Pipe()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", source]
-        process.standardOutput = output
-        process.standardError = errors
-        process.terminationHandler = { _ in
-            let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            let errorText = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            // -1743 is errAEEventNotPermitted.
-            continuation.resume(returning: ScriptResult(
-                output: text, isPermissionDenied: errorText.contains("-1743")
-            ))
-        }
-        do {
-            try process.run()
-        } catch {
-            process.terminationHandler = nil
-            continuation.resume(returning: ScriptResult(output: "", isPermissionDenied: false))
-        }
-    }
 }
