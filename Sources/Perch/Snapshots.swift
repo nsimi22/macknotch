@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
-import PerchCore
+// Testable only to build sample values, which the app itself never makes by hand.
+@testable import PerchCore
 import SwiftUI
 
 /// Draws each screen with sample data into PNG files, so the design can be reviewed without
@@ -83,11 +84,24 @@ enum Snapshots {
         model.timer.timer = FocusTimer()
 
         model.weather.place = WeatherPlace(name: "Sample City", latitude: 0, longitude: 0)
+        let codes = [2, 2, 3, 61, 61, 3, 1, 0, 0]
+        var hours: [WeatherReport.Hour] = []
+        for (index, code) in codes.enumerated() {
+            let offset = Double(index)
+            hours.append(WeatherReport.Hour(
+                date: now.addingTimeInterval(offset * 3600), temperature: 18 - offset / 2, code: code
+            ))
+        }
+        var days: [WeatherReport.Day] = []
+        for index in 0..<6 {
+            let offset = Double(index)
+            days.append(WeatherReport.Day(
+                date: now.addingTimeInterval(offset * 86_400), high: 20 - offset, low: 11, code: 2
+            ))
+        }
         model.weather.report = WeatherReport(
             temperature: 18, feelsLike: 17, humidity: 62, wind: 11, code: 2, isDay: true,
-            hours: (0..<9).map { .init(date: now.addingTimeInterval(Double($0) * 3600), temperature: 18 - Double($0) / 2, code: [2, 2, 3, 61, 61, 3, 1, 0, 0][$0]) },
-            days: (0..<6).map { .init(date: now.addingTimeInterval(Double($0) * 86_400), high: 20 - Double($0), low: 11, code: 2) },
-            timeZone: .current
+            hours: hours, days: days, timeZone: .current
         )
 
         var health = HealthLog(day: dayKey(for: now))
