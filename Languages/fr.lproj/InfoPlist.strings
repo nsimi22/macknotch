@@ -1,0 +1,4 @@
+"NSAppleEventsUsageDescription" = "Perch contrôle Spotify et Musique, et change le mode sombre.";
+"NSCalendarsFullAccessUsageDescription" = "Perch affiche vos prochains événements dans l’encoche.";
+"NSRemindersFullAccessUsageDescription" = "Perch affiche, ajoute et termine vos rappels dans l’encoche.";
+"NSCameraUsageDescription" = "Perch affiche votre caméra comme un miroir quand vous l’activez.";

@@ -1,0 +1,4 @@
+"NSAppleEventsUsageDescription" = "Perch는 Spotify와 음악 앱을 제어하고 다크 모드를 전환합니다.";
+"NSCalendarsFullAccessUsageDescription" = "Perch는 다가오는 이벤트를 노치에 표시합니다.";
+"NSRemindersFullAccessUsageDescription" = "Perch는 노치에서 미리 알림을 표시, 추가, 완료합니다.";
+"NSCameraUsageDescription" = "켜면 Perch가 카메라를 거울처럼 보여 줍니다.";

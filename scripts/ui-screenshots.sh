@@ -65,6 +65,17 @@ still_running "while going through the modules"
 pkill -x Perch
 sleep 1
 
+# In German, which has the longest words.
+"$INPUT.bin" leave
+open build/Perch.app --args -AppleLanguages "(de)"
+sleep 3
+"$INPUT.bin" hover
+sleep 1
+screencapture -x "$OUT/live-0-german.png"
+still_running "in German"
+pkill -x Perch
+sleep 1
+
 # Only the notes module, so its button is at a known place.
 defaults write "$BUNDLE_ID" disabledModules -array \
     dashboard media calendar day tasks timer weather health screenTime notifications shelf clipboard system devices \

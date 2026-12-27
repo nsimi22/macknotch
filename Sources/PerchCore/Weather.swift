@@ -148,7 +148,7 @@ public enum OpenMeteo {
 
     private static func englishCondition(for code: Int, isDay: Bool) -> (String, String) {
         switch code {
-        case 0: ("Clear", isDay ? "sun.max.fill" : "moon.stars.fill")
+        case 0: ("Clear sky", isDay ? "sun.max.fill" : "moon.stars.fill")
         case 1, 2: ("Partly cloudy", isDay ? "cloud.sun.fill" : "cloud.moon.fill")
         case 3: ("Cloudy", "cloud.fill")
         case 45, 48: ("Fog", "cloud.fog.fill")

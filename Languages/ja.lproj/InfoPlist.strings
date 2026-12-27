@@ -1,0 +1,4 @@
+"NSAppleEventsUsageDescription" = "PerchはSpotifyと「ミュージック」を操作し、ダークモードを切り替えます。";
+"NSCalendarsFullAccessUsageDescription" = "Perchは今後の予定をノッチに表示します。";
+"NSRemindersFullAccessUsageDescription" = "Perchはノッチでリマインダーを表示、追加、完了します。";
+"NSCameraUsageDescription" = "オンにすると、Perchはカメラを鏡として表示します。";

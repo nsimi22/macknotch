@@ -78,16 +78,18 @@ struct ReviewsView: View {
 
     private var list: some View {
         let services = Set(reviews.accounts.map(\.service))
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 4) {
-                if let message = reviews.message { Text(message).foregroundStyle(.red) }
-                if services != [.jira] {
-                    section("Waiting for your review", reviews.toReview)
-                    section("Opened by you", reviews.mine)
+        return VStack(alignment: .leading, spacing: 6) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 4) {
+                    if let message = reviews.message { Text(message).foregroundStyle(.red) }
+                    if services != [.jira] {
+                        section("Waiting for your review", reviews.toReview)
+                        section("Opened by you", reviews.mine)
+                    }
+                    if services.contains(.jira) { section("Your Jira issues", reviews.issues) }
                 }
-                if services.contains(.jira) { section("Your Jira issues", reviews.issues) }
-                Button("Manage Accounts") { isManaging = true }.padding(.top, 6)
             }
+            Button("Manage Accounts") { isManaging = true }
         }
     }
 
