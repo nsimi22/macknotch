@@ -10,15 +10,6 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 swift run Perch --snapshots "$OUT"
 
-BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw build/Perch.app/Contents/Info.plist)"
-# Only the notes module, so its button is at a known place.
-defaults write "$BUNDLE_ID" disabledModules -array \
-    dashboard media calendar day tasks timer weather health screenTime shelf clipboard system devices \
-    reviews agents assistant prompter mirror
-open build/Perch.app
-sleep 3
-screencapture -x "$OUT/live-1-closed.png"
-
 INPUT="$(mktemp -d)/input.swift"
 cat > "$INPUT" <<'SWIFT'
 import CoreGraphics
@@ -39,6 +30,9 @@ func click(_ point: CGPoint) {
 switch CommandLine.arguments.last {
 case "hover":
     for y in stride(from: 200.0, through: 8.0, by: -16.0) { mouse(.mouseMoved, CGPoint(x: screen.midX, y: y)) }
+case "modules":
+    // The icons are 36 points apart, starting at the left edge of the 720-point notch.
+    for index in 0..<19 { click(CGPoint(x: screen.midX - 329 + Double(index) * 36, y: 41)) }
 case "note":
     // The New Note button, then the middle of the editor.
     click(CGPoint(x: screen.midX, y: 180))
@@ -56,6 +50,29 @@ default: break
 }
 SWIFT
 swiftc -o "$INPUT.bin" "$INPUT"
+BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw build/Perch.app/Contents/Info.plist)"
+still_running() { pgrep -x Perch > /dev/null || { echo "Perch stopped running $1"; exit 1; }; }
+
+# As a new user gets it, with every module on.
+open build/Perch.app
+sleep 3
+screencapture -x "$OUT/live-0-first-launch.png"
+"$INPUT.bin" hover
+sleep 1
+"$INPUT.bin" modules
+screencapture -x "$OUT/live-0-last-module.png"
+still_running "while going through the modules"
+pkill -x Perch
+sleep 1
+
+# Only the notes module, so its button is at a known place.
+defaults write "$BUNDLE_ID" disabledModules -array \
+    dashboard media calendar day tasks timer weather health screenTime shelf clipboard system devices \
+    reviews agents assistant prompter mirror
+"$INPUT.bin" leave
+open build/Perch.app
+sleep 3
+screencapture -x "$OUT/live-1-closed.png"
 "$INPUT.bin" hover
 sleep 1.5
 screencapture -x "$OUT/live-2-hovered.png"
@@ -65,5 +82,5 @@ screencapture -x "$OUT/live-3-typed.png"
 "$INPUT.bin" leave
 sleep 1.5
 screencapture -x "$OUT/live-4-closed-again.png"
-pgrep -x Perch > /dev/null || { echo "Perch stopped running"; exit 1; }
+still_running "after typing"
 pkill -x Perch

@@ -19,7 +19,7 @@ public enum DropAction: String, CaseIterable, Identifiable, Sendable {
     public var symbolName: String {
         switch self {
         case .shelf: "tray.and.arrow.down"
-        case .airDrop: "dot.radiowaves.left.and.right"
+        case .airDrop: "paperplane"
         case .zip: "doc.zipper"
         case .convertToPNG: "photo"
         case .trash: "trash"
