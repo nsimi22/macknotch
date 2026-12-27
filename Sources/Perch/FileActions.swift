@@ -11,12 +11,12 @@ enum FileActions {
         case .airDrop:
             airDrop(files)
         case .zip:
-            Task { report(await zip(files), success: "Zipped", model: model) }
+            Task { report(await zip(files), success: localized("Zipped"), model: model) }
         case .convertToPNG:
-            Task { report(await convertToPNG(files), success: "Done", model: model) }
+            Task { report(await convertToPNG(files), success: localized("Done"), model: model) }
         case .trash:
             NSWorkspace.shared.recycle(files) { _, error in
-                Task { @MainActor in report(error == nil, success: "Trashed", model: model) }
+                Task { @MainActor in report(error == nil, success: localized("Trashed"), model: model) }
             }
         }
     }
@@ -29,7 +29,7 @@ enum FileActions {
     private static func report(_ succeeded: Bool, success: String, model: AppModel) {
         model.showNotice(
             symbol: succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
-            text: succeeded ? success : "Failed", seconds: 3
+            text: succeeded ? success : localized("Failed"), seconds: 3
         )
     }
 
@@ -39,7 +39,7 @@ enum FileActions {
     private static func zip(_ files: [URL]) async -> Bool {
         guard let first = files.first else { return false }
         let folder = first.deletingLastPathComponent()
-        let name = files.count == 1 ? first.deletingPathExtension().lastPathComponent : "Archive"
+        let name = files.count == 1 ? first.deletingPathExtension().lastPathComponent : localized("Archive")
         let archive = availableURL(in: folder, name: name, extension: "zip", exists: exists)
         if files.count == 1 {
             return await runTool("/usr/bin/ditto", ["-c", "-k", "--keepParent", first.path, archive.path]).succeeded

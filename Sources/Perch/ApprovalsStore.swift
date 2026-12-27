@@ -50,7 +50,7 @@ final class ApprovalsStore {
                 try? files.removeItem(at: Self.script)
             }
         } catch is ApprovalHook.UnreadableSettings {
-            message = "Claude Code's settings file could not be read, so nothing was changed."
+            message = localized("Claude Code's settings file could not be read, so nothing was changed.")
         } catch {
             message = error.localizedDescription
         }
@@ -95,7 +95,7 @@ final class ApprovalsStore {
             seen.insert(request.id)
             requests.removeAll { $0.id == request.id }
         } catch {
-            message = "The answer could not be sent. Please answer in the terminal."
+            message = localized("The answer could not be sent. Please answer in the terminal.")
         }
     }
 }

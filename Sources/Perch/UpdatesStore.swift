@@ -38,9 +38,9 @@ final class UpdatesStore {
         do {
             let release = try AppRelease.decode(await fetch(request))
             available = release.isNewer(than: Self.installed) ? release : nil
-            message = available == nil ? "This is the newest version." : nil
+            message = available == nil ? localized("This is the newest version.") : nil
         } catch let error as HTTPError where error.status == 404 {
-            message = "No release was found. If the repository is private, connect GitHub in Code Reviews first."
+            message = localized("No release was found. If the repository is private, connect GitHub in Code Reviews first.")
         } catch {
             message = error.localizedDescription
         }

@@ -88,7 +88,7 @@ final class HealthStore {
     func choosePhoneFile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.plainText]
-        panel.message = "Choose the text file that your iPhone shortcut saves to iCloud Drive."
+        panel.message = localized("Choose the text file that your iPhone shortcut saves to iCloud Drive.")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let file = panel.url else { return }
         phoneFile = file.path
@@ -237,7 +237,7 @@ final class LauncherStore {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.application]
         panel.allowsMultipleSelection = true
-        panel.prompt = "Add"
+        panel.prompt = localized("Add")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK else { return }
         apps = Array((apps + panel.urls.filter { !apps.contains($0) }).prefix(Self.limit))

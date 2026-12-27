@@ -122,7 +122,7 @@ struct LockScreenView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private func button(_ symbol: String, _ label: String, _ command: MediaPlayer.Command) -> some View {
+    private func button(_ symbol: String, _ label: LocalizedStringKey, _ command: MediaPlayer.Command) -> some View {
         Button { media.send(command) } label: {
             Image(systemName: symbol).frame(width: 28, height: 24).contentShape(Rectangle())
         }

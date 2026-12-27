@@ -10,18 +10,26 @@ VERSION="${VERSION:-0.1.0}"
 # permissions between rebuilds.
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 
-swift build -c release --product "$NAME"
+# STRINGS_DIR makes the compiler list the app's text there, for check-translations.py.
+FLAGS=()
+if [ -n "${STRINGS_DIR:-}" ]; then
+    mkdir -p "$STRINGS_DIR"
+    FLAGS=(-Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGS_DIR")
+fi
+swift build -c release --product "$NAME" ${FLAGS[@]+"${FLAGS[@]}"}
 
 APP="build/$NAME.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/$NAME" "$APP/Contents/MacOS/$NAME"
+if [ -d Languages ]; then cp -R Languages/ "$APP/Contents/Resources/"; fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleName</key><string>$NAME</string>
     <key>CFBundleExecutable</key><string>$NAME</string>
     <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>

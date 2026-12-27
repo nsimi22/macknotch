@@ -142,6 +142,11 @@ public enum OpenMeteo {
 
     /// Words and icon for a WMO weather code.
     public static func condition(for code: Int, isDay: Bool = true) -> (text: String, symbol: String) {
+        let (text, symbol) = englishCondition(for: code, isDay: isDay)
+        return (localized(text), symbol)
+    }
+
+    private static func englishCondition(for code: Int, isDay: Bool) -> (String, String) {
         switch code {
         case 0: ("Clear", isDay ? "sun.max.fill" : "moon.stars.fill")
         case 1, 2: ("Partly cloudy", isDay ? "cloud.sun.fill" : "cloud.moon.fill")

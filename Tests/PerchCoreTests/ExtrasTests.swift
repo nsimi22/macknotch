@@ -214,3 +214,11 @@ final class ExtrasTests: XCTestCase {
         XCTAssertEqual(MediaKey.level(0.01, up: false, fine: true), 0)
     }
 }
+
+final class LocalizedTests: XCTestCase {
+    func testFillsInArguments() {
+        XCTAssertEqual(localized("%@ h %@ min", "1", "5"), "1 h 5 min")
+        XCTAssertEqual(localized("%2$@, %1$@", "a", "b"), "b, a")
+        XCTAssertEqual(localized("100%"), "100%")
+    }
+}

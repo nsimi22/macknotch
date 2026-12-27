@@ -210,7 +210,7 @@ struct AgentsView: View {
             Button(approvals.isInstalled ? "Stop Answering Here" : "Answer Permission Prompts Here") {
                 approvals.setInstalled(!approvals.isInstalled)
             }
-            Text(approvals.message ?? (approvals.isInstalled
+            Text(approvals.message.map { "\($0)" } ?? (approvals.isInstalled
                 ? "Claude Code's questions show up here and in the terminal."
                 : "Adds a hook to Claude Code's settings, and keeps a copy of the old ones."))
                 .font(.caption).foregroundStyle(.secondary)

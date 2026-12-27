@@ -6,7 +6,9 @@ public struct FocusTimer: Codable, Equatable, Sendable {
     public enum Session: String, Codable, Sendable {
         case work, shortBreak, longBreak
 
-        public var title: String {
+        public var title: String { localized(englishTitle) }
+
+        private var englishTitle: String {
             switch self {
             case .work: "Focus"
             case .shortBreak: "Short break"

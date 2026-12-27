@@ -23,7 +23,7 @@ struct DashboardView: View {
         .refresh(every: 900, unless: model.isPreview) { await model.weather.refresh() }
     }
 
-    private func title(_ text: String, _ symbol: String) -> some View {
+    private func title(_ text: LocalizedStringKey, _ symbol: String) -> some View {
         Label(text, systemImage: symbol).font(.caption).foregroundStyle(.secondary)
     }
 
@@ -74,7 +74,7 @@ struct DashboardView: View {
 
     @ViewBuilder private var weather: some View {
         VStack(alignment: .leading, spacing: 8) {
-            title(model.weather.place?.name ?? "Weather", "location")
+            title(model.weather.place.map { "\($0.name)" } ?? "Weather", "location")
             if let report = model.weather.report {
                 let condition = OpenMeteo.condition(for: report.code, isDay: report.isDay)
                 HStack {
@@ -129,7 +129,7 @@ struct DashboardView: View {
     }
 
     private func toggle(
-        _ symbol: String, _ label: String, isOn: Bool = false, action: @escaping () -> Void
+        _ symbol: String, _ label: LocalizedStringKey, isOn: Bool = false, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -177,7 +177,7 @@ struct DayView: View {
         }
     }
 
-    private func summary(_ left: Int) -> String {
+    private func summary(_ left: Int) -> LocalizedStringKey {
         guard model.calendar.access == .granted else { return "Connect your calendar to see events here" }
         return left == 0 ? "No events left" : left == 1 ? "1 event left" : "\(left) events left"
     }
@@ -356,7 +356,7 @@ struct WeatherView: View {
             } else if let report = weather.report {
                 forecast(report)
             } else {
-                Placeholder(symbol: "cloud", text: weather.message ?? "Loading the forecast…")
+                Placeholder(symbol: "cloud", text: weather.message.map { "\($0)" } ?? "Loading the forecast…")
             }
         }
         .refresh(every: 900, unless: isPreview) { await weather.refresh() }
@@ -371,7 +371,7 @@ struct WeatherView: View {
                 if isChanging { Button("Cancel") { isChanging = false } }
             }
             Toggle("Use Fahrenheit", isOn: $weather.usesFahrenheit)
-            Text(weather.message ?? "The forecast comes from open-meteo.com.").font(.caption).foregroundStyle(.secondary)
+            Text(weather.message.map { "\($0)" } ?? "The forecast comes from open-meteo.com.").font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -494,7 +494,7 @@ struct HealthView: View {
     }
 
     private func goal(
-        _ title: String, _ value: Int, _ goal: Int, _ color: Color, @ViewBuilder action: () -> some View
+        _ title: LocalizedStringKey, _ value: Int, _ goal: Int, _ color: Color, @ViewBuilder action: () -> some View
     ) -> some View {
         VStack(spacing: 10) {
             ZStack {
@@ -559,7 +559,7 @@ struct ScreenTimeView: View {
                 ForEach(top, id: \.app) { entry in
                     HStack {
                         Text(entry.app).lineLimit(1).frame(width: 150, alignment: .leading)
-                        ProgressBar(value: entry.seconds / max(1, top.first?.seconds ?? 1), color: .blue, label: entry.app)
+                        ProgressBar(value: entry.seconds / max(1, top.first?.seconds ?? 1), color: .blue, label: "\(entry.app)")
                         Text(durationText(entry.seconds)).foregroundStyle(.secondary).frame(width: 110, alignment: .trailing)
                     }
                 }

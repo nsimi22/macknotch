@@ -65,7 +65,7 @@ final class AssistantStore {
     func setOpenAIKey(_ key: String?) async {
         let saved = Keychain.save(key, "openai")
         hasOpenAIKey = key != nil && saved
-        message = saved ? nil : "The key could not be saved in your keychain."
+        message = saved ? nil : localized("The key could not be saved in your keychain.")
         if hasOpenAIKey { await load() }
     }
 
@@ -87,7 +87,7 @@ final class AssistantStore {
                 if let request = Self.openAIRequest("models") { found = try OpenAI.models(from: await fetch(request)) }
             }
         } catch let error as HTTPError where error.status == 401 {
-            problem = "OpenAI did not accept the key."
+            problem = localized("OpenAI did not accept the key.")
         } catch {
             problem = error.localizedDescription
         }
@@ -154,7 +154,7 @@ final class AssistantStore {
     // MARK: Claude Code
 
     private func askClaude(_ messages: [ChatMessage], session: AgentSession?) async throws -> String {
-        guard let claude else { throw ClaudeCode.Failure(errorDescription: "Claude Code was not found.") }
+        guard let claude else { throw ClaudeCode.Failure(localized("Claude Code was not found on this Mac.")) }
         // Claude Code looks for a session among those of the folder it runs in.
         let folder = session.map { URL(fileURLWithPath: $0.folder) } ?? supportFolder
         let result = await runTool(
@@ -164,7 +164,7 @@ final class AssistantStore {
         if let reply = try? ClaudeCode.reply(from: result.output) { return reply }
         if !result.output.isEmpty { return try ClaudeCode.reply(from: result.output) }
         let problem = result.errorText.trimmingCharacters(in: .whitespacesAndNewlines)
-        throw ClaudeCode.Failure(errorDescription: problem.isEmpty ? "Claude Code gave no answer." : problem)
+        throw ClaudeCode.Failure(problem.isEmpty ? localized("Claude Code gave no answer.") : problem)
     }
 
     /// Apps do not get the PATH from the user's terminal, so this asks their shell for it.

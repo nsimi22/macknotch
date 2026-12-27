@@ -34,12 +34,13 @@ public enum Agenda {
             let days = calendar.dateComponents(
                 [.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: event.start)
             ).day ?? 0
-            return days == 1 ? "Tomorrow" : "In \(days) days"
+            return days == 1 ? localized("Tomorrow") : localized("In %@ days", "\(days)")
         }
-        if event.isAllDay { return "All day" }
-        if event.start <= now { return "Now" }
+        if event.isAllDay { return localized("All day") }
+        if event.start <= now { return localized("Now") }
         let minutes = Int((event.start.timeIntervalSince(now) / 60).rounded(.up))
-        if minutes < 60 { return "In \(minutes) min" }
-        return minutes % 60 == 0 ? "In \(minutes / 60) h" : "In \(minutes / 60) h \(minutes % 60) min"
+        if minutes < 60 { return localized("In %@ min", "\(minutes)") }
+        return minutes % 60 == 0 ? localized("In %@ h", "\(minutes / 60)")
+            : localized("In %@ h %@ min", "\(minutes / 60)", "\(minutes % 60)")
     }
 }

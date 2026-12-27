@@ -99,6 +99,8 @@ public enum ClaudeCode {
 
     public struct Failure: LocalizedError {
         public var errorDescription: String?
+
+        public init(_ message: String) { errorDescription = message }
     }
 
     public static func reply(from data: Data) throws -> String {
@@ -108,7 +110,7 @@ public enum ClaudeCode {
         }
         let response = try JSONDecoder().decode(Response.self, from: data)
         let text = (response.result ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if response.is_error { throw Failure(errorDescription: text.isEmpty ? "Claude Code gave no answer." : text) }
+        if response.is_error { throw Failure(text.isEmpty ? localized("Claude Code gave no answer.") : text) }
         return text
     }
 }

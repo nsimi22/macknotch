@@ -30,7 +30,7 @@ final class WeatherStore {
         guard let url = OpenMeteo.searchURL(for: city) else { return }
         do {
             guard let found = try OpenMeteo.place(from: await fetch(URLRequest(url: url))) else {
-                message = "No place called \(city) was found."
+                message = localized("No place called %@ was found.", city)
                 return
             }
             place = found

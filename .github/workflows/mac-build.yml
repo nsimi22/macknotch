@@ -5,6 +5,7 @@ on:
     paths:
       - "Sources/**"
       - "Tests/**"
+      - "Languages/**"
       - "scripts/**"
       - "Package.swift"
       - ".github/workflows/mac-build.yml"
@@ -26,11 +27,15 @@ jobs:
       - name: Unit tests
         run: swift test
       - name: Build app
+        env:
+          STRINGS_DIR: ${{ runner.temp }}/strings
         run: scripts/build-app.sh
       - name: Check bundle
         run: |
           plutil -lint build/Perch.app/Contents/Info.plist
           codesign --verify --strict build/Perch.app
+      - name: Check translations
+        run: python3 scripts/check-translations.py "$RUNNER_TEMP/strings"
       - name: Take UI screenshots
         run: scripts/ui-screenshots.sh
       - uses: actions/upload-artifact@v4

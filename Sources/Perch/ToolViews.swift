@@ -54,7 +54,7 @@ struct SystemView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            gauge("Processor", "cpu", system.cpu, system.cpu.formatted(.percent.precision(.fractionLength(0))))
+            gauge("Processor", "cpu", system.cpu, "\(percent(system.cpu))")
             gauge(
                 "Memory", "memorychip", system.memoryUsed / max(1, system.memoryTotal),
                 "\(size(system.memoryUsed)) of \(size(system.memoryTotal))"
@@ -65,7 +65,7 @@ struct SystemView: View {
             )
             if let battery = system.battery {
                 gauge(
-                    "Battery", "battery.75percent", battery, battery.formatted(.percent.precision(.fractionLength(0))),
+                    "Battery", "battery.75percent", battery, "\(percent(battery))",
                     warnsWhenFull: false
                 )
             }
@@ -75,8 +75,10 @@ struct SystemView: View {
 
     private func size(_ bytes: Double) -> String { Int64(bytes).formatted(.byteCount(style: .memory)) }
 
+    private func percent(_ value: Double) -> String { value.formatted(.percent.precision(.fractionLength(0))) }
+
     private func gauge(
-        _ title: String, _ symbol: String, _ value: Double, _ detail: String, warnsWhenFull: Bool = true
+        _ title: LocalizedStringKey, _ symbol: String, _ value: Double, _ detail: LocalizedStringKey, warnsWhenFull: Bool = true
     ) -> some View {
         VStack(spacing: 12) {
             ZStack {
@@ -123,7 +125,7 @@ struct DevicesView: View {
             }
             ForEach(device.batteries, id: \.part) { battery in
                 HStack {
-                    if !battery.part.isEmpty { Text(battery.part).frame(width: 36, alignment: .leading) }
+                    if !battery.part.isEmpty { Text(LocalizedStringKey(battery.part)).frame(width: 36, alignment: .leading) }
                     ProgressBar(
                         value: Double(battery.percent) / 100, color: battery.percent <= 20 ? .red : .green, label: "Battery"
                     )

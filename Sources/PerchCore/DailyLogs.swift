@@ -61,9 +61,10 @@ public struct UsageLog: Codable, Equatable, Sendable {
 /// "2 h 5 min", "12 min", or "Under a minute".
 public func durationText(_ seconds: TimeInterval) -> String {
     let minutes = Int(seconds / 60)
-    if minutes < 1 { return "Under a minute" }
-    if minutes < 60 { return "\(minutes) min" }
-    return minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(minutes % 60) min"
+    if minutes < 1 { return localized("Under a minute") }
+    if minutes < 60 { return localized("%@ min", "\(minutes)") }
+    return minutes % 60 == 0 ? localized("%@ h", "\(minutes / 60)")
+        : localized("%@ h %@ min", "\(minutes / 60)", "\(minutes % 60)")
 }
 
 /// Recently copied text, newest first. Kept in memory only.
@@ -102,6 +103,6 @@ public struct Note: Codable, Equatable, Identifiable, Sendable {
 
     public var title: String {
         let first = text.split(whereSeparator: \.isNewline).first { !$0.allSatisfy(\.isWhitespace) }
-        return first.map { $0.trimmingCharacters(in: .whitespaces) } ?? "New note"
+        return first.map { $0.trimmingCharacters(in: .whitespaces) } ?? localized("New note")
     }
 }

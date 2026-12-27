@@ -111,7 +111,7 @@ final class AppModel {
     }
 
     func addProfile() {
-        let profile = ModuleProfile(name: "Profile \(profiles.count + 1)", modules: modules.enabled)
+        let profile = ModuleProfile(name: localized("Profile %@", "\(profiles.count + 1)"), modules: modules.enabled)
         profiles.append(profile)
         activateProfile(profile.id)
     }
@@ -134,7 +134,7 @@ final class AppModel {
         volume = VolumeMonitor { [weak self] level, isMuted in
             self?.showNotice(
                 symbol: isMuted || level == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill",
-                text: isMuted ? "Muted" : level.formatted(.percent.precision(.fractionLength(0)))
+                text: isMuted ? localized("Muted") : level.formatted(.percent.precision(.fractionLength(0)))
             )
         }
         mediaKeys.volume = volume
@@ -201,10 +201,10 @@ final class AppModel {
         if timer.timer.isRunning, timer.timer.remaining(at: date) <= 0,
            let finished = timer.timer.finishIfDue(at: date) {
             NSSound(named: "Glass")?.play()
-            showNotice(symbol: "bell.fill", text: finished == .work ? "Break" : "Focus", seconds: 8)
+            showNotice(symbol: "bell.fill", text: finished == .work ? localized("Break") : localized("Focus"), seconds: 8)
         }
         switch health.tick(date) {
-        case .move: showNotice(symbol: "figure.walk", text: "Move", seconds: 10)
+        case .move: showNotice(symbol: "figure.walk", text: localized("Move"), seconds: 10)
         case .restEyes: EyeBreak.show()
         case nil: break
         }

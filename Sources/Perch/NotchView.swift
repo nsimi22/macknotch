@@ -76,10 +76,10 @@ private struct LiveStrip: View {
         }
     }
 
-    private var label: String {
+    private var label: LocalizedStringKey {
         switch activity {
         case .approval(let project): "Claude Code waits for your answer in \(project)"
-        case .notice(_, let text): text
+        case .notice(_, let text): "\(text)"
         case .timer(let timer): "\(timer.session.title), \(durationText(timer.remaining(at: now))) left"
         case .event(let event): "\(event.title), \(Agenda.relativeLabel(for: event, now: now))"
         case .media(let track): "Playing \(track.title) by \(track.artist)"
@@ -135,7 +135,7 @@ private struct OpenNotch: View {
         .padding(.trailing, 12)
     }
 
-    private func button(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+    private func button(_ symbol: String, _ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .frame(width: 28, height: 22)

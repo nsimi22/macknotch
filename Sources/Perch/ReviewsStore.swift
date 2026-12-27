@@ -18,7 +18,7 @@ final class ReviewsStore {
 
     func connect(_ account: ReviewAccount, token: String) {
         guard Keychain.save(token, account.service.rawValue) else {
-            message = "The token could not be saved in your keychain."
+            message = localized("The token could not be saved in your keychain.")
             return
         }
         accounts.removeAll { $0.service == account.service }
@@ -67,7 +67,7 @@ final class ReviewsStore {
                     )
                 }
             } catch let error as HTTPError where error.status == 401 {
-                problems.append("\(account.service.title) did not accept the token.")
+                problems.append(localized("%@ did not accept the token.", account.service.title))
             } catch {
                 problems.append("\(account.service.title): \(error.localizedDescription)")
             }

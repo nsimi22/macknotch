@@ -6,6 +6,11 @@ struct SettingsView: View {
     @Bindable var model: AppModel
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
+    @State private var languageChanged = false
+    @State private var language: String = {
+        let own = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) }
+        return (own?["AppleLanguages"] as? [String])?.first ?? ""
+    }()
     @Bindable private var lyrics: LyricsStore
     @Bindable private var updates: UpdatesStore
 
@@ -40,6 +45,24 @@ struct SettingsView: View {
                 Toggle("Show live activities when closed", isOn: $model.stripEnabled)
                 Toggle("Show on all displays", isOn: $model.usesAllDisplays)
                 Toggle("Open with \(Shortcut.label)", isOn: $model.shortcutEnabled)
+                Picker("Language", selection: $language) {
+                    Text("Same as macOS").tag("")
+                    ForEach(Bundle.main.localizations.filter { $0 != "Base" }.sorted(), id: \.self) { code in
+                        Text(verbatim: Locale(identifier: code).localizedString(forIdentifier: code) ?? code).tag(code)
+                    }
+                }
+                .onChange(of: language) { _, code in
+                    // macOS reads this key when an app starts.
+                    if code.isEmpty {
+                        UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+                    } else {
+                        UserDefaults.standard.set([code], forKey: "AppleLanguages")
+                    }
+                    languageChanged = true
+                }
+                if languageChanged {
+                    Text("Quit and open \(AppInfo.name) again to change the language.").font(.caption)
+                }
                 Toggle("Open at login", isOn: Binding(get: { launchesAtLogin }, set: setLaunchesAtLogin))
                 if let loginError {
                     Text(loginError).font(.caption).foregroundStyle(.red)
@@ -123,7 +146,7 @@ struct SettingsView: View {
             }
             loginError = nil
         } catch {
-            loginError = "Could not change this: \(error.localizedDescription)"
+            loginError = localized("Could not change this: %@", error.localizedDescription)
         }
         launchesAtLogin = SMAppService.mainApp.status == .enabled
     }

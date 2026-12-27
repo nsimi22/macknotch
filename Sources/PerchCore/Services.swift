@@ -84,7 +84,7 @@ public struct AgentSession: Equatable, Identifiable, Sendable {
         if let text = message?["content"] as? String { return text }
         for block in (message?["content"] as? [[String: Any]] ?? []).reversed() {
             if let text = block["text"] as? String, !text.isEmpty { return text }
-            if block["type"] as? String == "tool_use", let name = block["name"] as? String { return "Using \(name)" }
+            if block["type"] as? String == "tool_use", let name = block["name"] as? String { return localized("Using %@", name) }
         }
         return nil
     }

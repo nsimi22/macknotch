@@ -24,7 +24,9 @@ public enum NotchModule: String, CaseIterable, Codable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { localized(englishTitle) }
+
+    private var englishTitle: String {
         switch self {
         case .dashboard: "Dashboard"
         case .media: "Media"

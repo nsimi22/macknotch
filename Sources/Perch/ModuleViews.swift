@@ -121,7 +121,7 @@ struct MediaView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func button(_ symbol: String, _ label: String, _ command: MediaPlayer.Command) -> some View {
+    private func button(_ symbol: String, _ label: LocalizedStringKey, _ command: MediaPlayer.Command) -> some View {
         Button { media.send(command) } label: {
             Image(systemName: symbol)
                 .frame(width: 32, height: 28)

@@ -90,7 +90,7 @@ func runAppleScript(_ source: String) async -> ToolResult {
 
 struct HTTPError: LocalizedError {
     var status: Int
-    var errorDescription: String? { "The server answered with error \(status)." }
+    var errorDescription: String? { localized("The server answered with error %@.", "\(status)") }
 }
 
 func fetch(_ request: URLRequest) async throws -> Data {
@@ -129,8 +129,8 @@ extension View {
 /// Centered message for a module with nothing to show, with an optional button.
 struct Placeholder: View {
     let symbol: String
-    let text: String
-    var actionTitle: String?
+    let text: LocalizedStringKey
+    var actionTitle: LocalizedStringKey?
     var action: () -> Void = {}
 
     var body: some View {
@@ -150,7 +150,7 @@ struct Placeholder: View {
 struct ProgressBar: View {
     let value: Double
     var color: Color = .white
-    var label = "Progress"
+    var label: LocalizedStringKey = "Progress"
 
     var body: some View {
         GeometryReader { proxy in

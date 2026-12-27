@@ -6,7 +6,9 @@ public enum DropAction: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { localized(englishTitle) }
+
+    private var englishTitle: String {
         switch self {
         case .shelf: "Shelf"
         case .airDrop: "AirDrop"
