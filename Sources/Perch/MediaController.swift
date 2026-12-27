@@ -61,6 +61,12 @@ final class MediaController {
     }
 }
 
+#if DEBUG
+extension MediaController {
+    func showSample(_ track: NowPlaying?) { nowPlaying = track }
+}
+#endif
+
 /// Calls back when a player changes track or state, or quits.
 @MainActor
 private final class PlayerListener: NSObject {

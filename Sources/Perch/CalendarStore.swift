@@ -58,3 +58,12 @@ final class CalendarStore {
             }
     }
 }
+
+#if DEBUG
+extension CalendarStore {
+    func showSample(_ events: [AgendaEvent], access: Access) {
+        self.events = events
+        self.access = access
+    }
+}
+#endif

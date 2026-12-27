@@ -29,6 +29,8 @@ signed for your Mac only, so macOS may ask again after a rebuild. To avoid that,
 swift test
 ```
 
+Each pull request also saves pictures of the app, under `ui-screenshots` on its Mac build run.
+
 ## Layout
 
 | Folder | What is in it |
