@@ -1,5 +1,6 @@
 import EventKit
 import Observation
+import PerchCore
 
 struct TaskItem: Identifiable, Equatable, Sendable {
     var id: String
