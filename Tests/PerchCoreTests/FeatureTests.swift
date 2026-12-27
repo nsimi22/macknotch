@@ -106,13 +106,14 @@ final class WeatherTests: XCTestCase {
         let json = """
         {"utc_offset_seconds":3600,
          "current":{"temperature_2m":4.6,"apparent_temperature":1.2,"relative_humidity_2m":80,"wind_speed_10m":12.5,"weather_code":61,"is_day":0},
-         "hourly":{"time":[1767643200,1767650400,1767654000,1767657600],"temperature_2m":[1,2,null,4],"weather_code":[0,1,2,3]},
+         "hourly":{"time":[1767643200,1767650400,1767654000,1767657600],"temperature_2m":[1,2,null,4],"weather_code":[0,1,2,3],"is_day":[1,1,1,0]},
          "daily":{"time":[1767567600],"temperature_2m_max":[7],"temperature_2m_min":[-2],"weather_code":[71]}}
         """
         let report = try OpenMeteo.report(from: Data(json.utf8), now: start)
         XCTAssertEqual(report.temperature, 4.6)
         XCTAssertFalse(report.isDay)
         XCTAssertEqual(report.hours.map(\.temperature), [2, 4])
+        XCTAssertEqual(report.hours.map(\.isDay), [true, false])
         XCTAssertEqual(report.days.first?.low, -2)
         XCTAssertEqual(report.timeZone.secondsFromGMT(), 3600)
         XCTAssertEqual(OpenMeteo.condition(for: report.code).text, "Rain")

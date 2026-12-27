@@ -15,6 +15,15 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section("General") {
+                Toggle("Show live activities when closed", isOn: $model.stripEnabled)
+                Toggle("Show on all displays", isOn: $model.usesAllDisplays)
+                Toggle("Open with \(Shortcut.label)", isOn: $model.shortcutEnabled)
+                Toggle("Open at login", isOn: Binding(get: { launchesAtLogin }, set: setLaunchesAtLogin))
+                if let loginError {
+                    Text(loginError).font(.caption).foregroundStyle(.red)
+                }
+            }
             Section {
                 Toggle("Snap windows by dragging them to the notch", isOn: $model.snapsWindows)
                     .onChange(of: model.snapsWindows) { _, isOn in
@@ -25,6 +34,8 @@ struct SettingsView: View {
                 Text("Extras")
             } footer: {
                 Text("Snapping needs Accessibility permission. Lyrics send the song's title and artist to lrclib.net.")
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Section("Modules") {
                 ForEach(NotchModule.allCases) { module in
@@ -34,15 +45,6 @@ struct SettingsView: View {
                     )) {
                         Label(module.title, systemImage: module.symbolName)
                     }
-                }
-            }
-            Section("General") {
-                Toggle("Show live activities when closed", isOn: $model.stripEnabled)
-                Toggle("Show on all displays", isOn: $model.usesAllDisplays)
-                Toggle("Open with \(Shortcut.label)", isOn: $model.shortcutEnabled)
-                Toggle("Open at login", isOn: Binding(get: { launchesAtLogin }, set: setLaunchesAtLogin))
-                if let loginError {
-                    Text(loginError).font(.caption).foregroundStyle(.red)
                 }
             }
         }

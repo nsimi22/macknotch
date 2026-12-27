@@ -24,6 +24,23 @@ final class NotchPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
+    /// Clicking text in a window without the keyboard only hands it the keyboard, and the click
+    /// is lost. Taking the keyboard first lets that same click place the cursor.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, !isKeyWindow, let contentView,
+           Self.hasTextInput(at: event.locationInWindow, in: contentView) {
+            makeKey()
+        }
+        super.sendEvent(event)
+    }
+
+    private static func hasTextInput(at point: NSPoint, in view: NSView) -> Bool {
+        guard !view.isHidden, view.bounds.contains(view.convert(point, from: nil)) else { return false }
+        if let text = view as? NSTextView, text.isEditable || text.isSelectable { return true }
+        if let field = view as? NSTextField, field.isEditable { return true }
+        return view.subviews.contains { hasTextInput(at: point, in: $0) }
+    }
+
     /// The Escape key.
     override func cancelOperation(_ sender: Any?) { onCancel() }
 

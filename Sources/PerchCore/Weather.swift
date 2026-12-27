@@ -18,6 +18,7 @@ public struct WeatherReport: Equatable, Sendable {
         public var date: Date
         public var temperature: Double
         public var code: Int
+        public var isDay = true
         public var id: Date { date }
     }
 
@@ -57,7 +58,7 @@ public enum OpenMeteo {
                 name: "current",
                 value: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
             ),
-            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code"),
+            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,is_day"),
             URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
             URLQueryItem(name: "timeformat", value: "unixtime"),
             URLQueryItem(name: "timezone", value: "auto"),
@@ -96,6 +97,7 @@ public enum OpenMeteo {
                 var time: [Double]
                 var temperature_2m: [Double?]
                 var weather_code: [Int?]
+                var is_day: [Int?]
             }
             struct Daily: Decodable {
                 var time: [Double]
@@ -109,11 +111,15 @@ public enum OpenMeteo {
             var daily: Daily
         }
         let response = try JSONDecoder().decode(Response.self, from: data)
-        let hours = zip(response.hourly.time, zip(response.hourly.temperature_2m, response.hourly.weather_code))
+        let hourly = response.hourly
+        let hours = zip(hourly.time, zip(hourly.temperature_2m, zip(hourly.weather_code, hourly.is_day)))
             .compactMap { time, values -> WeatherReport.Hour? in
-                guard let temperature = values.0, let code = values.1, time + 3600 > now.timeIntervalSince1970
+                guard let temperature = values.0, let code = values.1.0, time + 3600 > now.timeIntervalSince1970
                 else { return nil }
-                return .init(date: Date(timeIntervalSince1970: time), temperature: temperature, code: code)
+                return .init(
+                    date: Date(timeIntervalSince1970: time), temperature: temperature, code: code,
+                    isDay: values.1.1 != 0
+                )
             }
         let daily = response.daily
         let days = zip(daily.time, zip(daily.weather_code, zip(daily.temperature_2m_max, daily.temperature_2m_min)))

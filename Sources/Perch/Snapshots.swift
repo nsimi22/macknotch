@@ -17,6 +17,7 @@ enum Snapshots {
             model.timer.timer.toggle(at: Date())
         }
         try scene("drop-files", in: folder) { _, state in state.overlay = .drop(hovered: .airDrop) }
+        try scene("drop-files-shelf", in: folder) { _, state in state.overlay = .drop(hovered: .shelf) }
         try scene("snap-window", in: folder) { _, state in state.overlay = .snap(hovered: .leftHalf) }
         for (index, module) in NotchModule.allCases.enumerated() {
             try scene(String(format: "module-%02d-%@", index + 1, module.rawValue), in: folder) { model, _ in
@@ -89,7 +90,8 @@ enum Snapshots {
         for (index, code) in codes.enumerated() {
             let offset = Double(index)
             hours.append(WeatherReport.Hour(
-                date: now.addingTimeInterval(offset * 3600), temperature: 18 - offset / 2, code: code
+                date: now.addingTimeInterval(offset * 3600), temperature: 18 - offset / 2, code: code,
+                isDay: index < 5
             ))
         }
         var days: [WeatherReport.Day] = []

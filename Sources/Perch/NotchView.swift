@@ -178,7 +178,10 @@ private struct TileOverlay: View {
             case .drop(let hovered):
                 ForEach(DropAction.allCases) { action in
                     tile(action.title, isHovered: action == hovered) {
-                        Image(systemName: action.symbolName).font(.title)
+                        Image(systemName: action.symbolName)
+                            .symbolRenderingMode(.monochrome)
+                            .font(.title)
+                            .foregroundStyle(action == hovered ? Color.black : .white)
                     }
                 }
             case .snap(let hovered):

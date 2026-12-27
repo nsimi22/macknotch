@@ -409,7 +409,7 @@ struct WeatherView: View {
             }
             HStack {
                 ForEach(report.hours.prefix(9)) { hour in
-                    column(hour.date.formatted(hourFormat), hour.code, degrees(hour.temperature))
+                    column(hour.date.formatted(hourFormat), hour, degrees(hour.temperature))
                 }
             }
             HStack {
@@ -425,10 +425,11 @@ struct WeatherView: View {
         }
     }
 
-    private func column(_ title: String, _ code: Int, _ value: String) -> some View {
+    private func column(_ title: String, _ hour: WeatherReport.Hour, _ value: String) -> some View {
         VStack(spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Image(systemName: OpenMeteo.condition(for: code).symbol).symbolRenderingMode(.multicolor).frame(height: 18)
+            Image(systemName: OpenMeteo.condition(for: hour.code, isDay: hour.isDay).symbol)
+                .symbolRenderingMode(.multicolor).frame(height: 18)
             Text(value).font(.callout)
         }
         .frame(maxWidth: .infinity)
