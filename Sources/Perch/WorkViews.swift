@@ -340,8 +340,13 @@ struct AssistantView: View {
                 }
                 .labelsHidden()
                 .frame(width: 120)
+                if assistant.provider == .openAI {
+                    Button("Remove Key") { Task { await assistant.setOpenAIKey(nil) } }
+                }
             }
         }
+        // An answer belongs to the chat it was asked in.
+        .disabled(assistant.isBusy)
     }
 
     private var conversation: some View {

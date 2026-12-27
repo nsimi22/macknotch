@@ -35,6 +35,28 @@ struct ToolResult: Sendable {
     var succeeded = false
 }
 
+/// Collects what a pipe delivers, so a slow or stuck writer never holds up the reader.
+private final class PipeReader: @unchecked Sendable {
+    private let lock = NSLock()
+    private var collected = Data()
+    private let finished = DispatchSemaphore(value: 0)
+
+    init(_ pipe: Pipe) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            while case let data = pipe.fileHandleForReading.availableData, !data.isEmpty {
+                self.lock.withLock { self.collected.append(data) }
+            }
+            self.finished.signal()
+        }
+    }
+
+    /// Waits for the end, but not for long: a background process can keep a pipe open forever.
+    func data() -> Data {
+        _ = finished.wait(timeout: .now() + 2)
+        return lock.withLock { collected }
+    }
+}
+
 /// Runs a command-line tool off the main thread. `path` replaces the PATH it sees.
 func runTool(
     _ tool: String, _ arguments: [String], input: String? = nil, folder: URL? = nil, path: String? = nil,
@@ -56,28 +78,37 @@ func runTool(
             process.arguments = arguments
             process.standardOutput = output
             process.standardError = errors
+            let exited = DispatchSemaphore(value: 0)
+            process.terminationHandler = { _ in exited.signal() }
             do {
                 try process.run()
             } catch {
                 continuation.resume(returning: ToolResult(errorText: error.localizedDescription))
                 return
             }
-            if let timeout {
-                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
-                    if process.isRunning { process.terminate() }
+            // Read from both at once: a tool blocks once either pipe is full.
+            let outputReader = PipeReader(output)
+            let errorReader = PipeReader(errors)
+            if let input, let inputPipe {
+                DispatchQueue.global(qos: .userInitiated).async {
+                    try? inputPipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
+                    try? inputPipe.fileHandleForWriting.close()
                 }
             }
-            if let input, let inputPipe {
-                try? inputPipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
-                try? inputPipe.fileHandleForWriting.close()
+            var hasExited = true
+            if let timeout, exited.wait(timeout: .now() + timeout) == .timedOut {
+                process.terminate()
+                // Interactive shells ignore a polite request.
+                if exited.wait(timeout: .now() + 1) == .timedOut {
+                    kill(process.processIdentifier, SIGKILL)
+                    hasExited = exited.wait(timeout: .now() + 1) == .success
+                }
+            } else if timeout == nil {
+                exited.wait()
             }
-            // Read before waiting: a tool blocks once its pipe is full.
-            let data = output.fileHandleForReading.readDataToEndOfFile()
-            let errorData = errors.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
             continuation.resume(returning: ToolResult(
-                output: data, errorText: String(decoding: errorData, as: UTF8.self),
-                succeeded: process.terminationStatus == 0
+                output: outputReader.data(), errorText: String(decoding: errorReader.data(), as: UTF8.self),
+                succeeded: hasExited && process.terminationStatus == 0
             ))
         }
     }

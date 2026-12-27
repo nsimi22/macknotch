@@ -12,6 +12,15 @@ final class ReviewsStore {
     var issues: [PullRequest] = []
     var message: String?
 
+    private struct Found {
+        var toReview: [PullRequest] = []
+        var mine: [PullRequest] = []
+        var issues: [PullRequest] = []
+    }
+
+    /// The last answer of each service, kept when a later request fails.
+    @ObservationIgnored private var results: [ReviewService: Found] = [:]
+
     init() {
         accounts = Saved.load([ReviewAccount].self, "reviewAccounts") ?? []
     }
@@ -22,20 +31,22 @@ final class ReviewsStore {
             return
         }
         accounts.removeAll { $0.service == account.service }
+        results[account.service] = nil
         accounts.append(account)
     }
 
     func disconnect(_ service: ReviewService) {
         _ = Keychain.save(nil, service.rawValue)
         accounts.removeAll { $0.service == service }
+        results[service] = nil
     }
 
     func refresh() async {
-        var found = (toReview: [PullRequest](), mine: [PullRequest](), issues: [PullRequest]())
         var problems: [String] = []
         for account in accounts {
             guard let token = Keychain.read(account.service.rawValue) else { continue }
             let client = Client(account: account, token: token)
+            var found = Found()
             do {
                 switch account.service {
                 case .github:
@@ -66,15 +77,20 @@ final class ReviewsStore {
                         await client.get("/rest/api/3/search/jql", PullRequest.jiraQuery), account: account
                     )
                 }
+                // The account may have been removed while this was waiting.
+                if accounts.contains(account) { results[account.service] = found }
             } catch let error as HTTPError where error.status == 401 {
                 problems.append(localized("%@ did not accept the token.", account.service.title))
             } catch {
+                // Closing the notch cancels this, which is not a problem to show.
+                if Task.isCancelled { return }
                 problems.append("\(account.service.title): \(error.localizedDescription)")
             }
         }
-        toReview = found.toReview
-        mine = found.mine
-        issues = found.issues
+        let found = accounts.compactMap { results[$0.service] }
+        toReview = found.flatMap(\.toReview)
+        mine = found.flatMap(\.mine)
+        issues = found.flatMap(\.issues)
         message = problems.isEmpty ? nil : problems.joined(separator: "\n")
     }
 

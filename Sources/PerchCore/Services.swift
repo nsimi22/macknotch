@@ -53,6 +53,8 @@ public struct BluetoothDevice: Equatable, Identifiable, Sendable {
 public struct AgentSession: Equatable, Identifiable, Sendable {
     public var id: String
     public var folder: String
+    /// Claude Code finds a session only from here, even if it has moved to another folder since.
+    public var startFolder: String
     public var lastMessage: String
     public var updatedAt: Date
 
@@ -60,8 +62,9 @@ public struct AgentSession: Equatable, Identifiable, Sendable {
     /// The log is named after the session.
     public var sessionID: String { (id as NSString).deletingPathExtension }
 
-    /// `log` may begin partway through a line, so lines that do not parse are skipped.
-    public init?(id: String, log: String, updatedAt: Date) {
+    /// `start` and `log` are the two ends of the log. They may be cut off partway through a
+    /// line, so lines that do not parse are skipped.
+    public init?(id: String, start: String = "", log: String, updatedAt: Date) {
         var folder: String?
         var message: String?
         for line in log.split(separator: "\n").reversed() {
@@ -76,6 +79,9 @@ public struct AgentSession: Equatable, Identifiable, Sendable {
         guard let folder else { return nil }
         self.id = id
         self.folder = folder
+        startFolder = start.split(separator: "\n").lazy.compactMap { line in
+            (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["cwd"] as? String
+        }.first ?? folder
         self.lastMessage = message ?? ""
         self.updatedAt = updatedAt
     }

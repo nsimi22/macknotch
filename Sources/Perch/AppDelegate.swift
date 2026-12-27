@@ -3,7 +3,7 @@ import PerchCore
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // Made on launch, not with the delegate, so that drawing sample pictures loads nothing.
     private lazy var model = AppModel()
     private var notches: NotchManager?
@@ -89,8 +89,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 .environment(\.colorScheme, .dark)
         )
         window.styleMask.insert(.resizable)
+        window.delegate = self
         moduleWindows[module] = window
         bringForward(window)
+    }
+
+    /// Lets go of the module, so that its camera and timers stop.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              let module = moduleWindows.first(where: { $0.value === window })?.key else { return }
+        moduleWindows[module] = nil
+        window.contentViewController = nil
     }
 
     private func makeWindow(_ title: String, _ content: some View) -> NSWindow {

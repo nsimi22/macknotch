@@ -1,9 +1,12 @@
 name: Release
 
-# Push a tag such as v0.2.0 to publish a version. Perch looks here for updates.
+# Push a tag such as v0.2.0 to publish a version. Perch looks here for updates. A pull request
+# that changes this file only tries the build.
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/release.yml"]
 
 permissions:
   contents: write
@@ -17,8 +20,12 @@ jobs:
       - name: Unit tests
         run: swift test
       - name: Build app
-        run: VERSION="${GITHUB_REF_NAME#v}" scripts/build-app.sh
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
+          UNIVERSAL=1 scripts/build-app.sh
+          lipo build/Perch.app/Contents/MacOS/Perch -verify_arch arm64 x86_64
       - name: Publish
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -27,6 +27,9 @@ final class AssistantStore {
     var provider: Provider {
         didSet {
             UserDefaults.standard.set(provider.rawValue, forKey: "assistantProvider")
+            guard provider != oldValue else { return }
+            // What was said to one provider must not be sent to another.
+            messages = []
             models = []
             isAvailable = false
             message = nil
@@ -66,6 +69,9 @@ final class AssistantStore {
         let saved = Keychain.save(key, "openai")
         hasOpenAIKey = key != nil && saved
         message = saved ? nil : localized("The key could not be saved in your keychain.")
+        messages = []
+        models = []
+        isAvailable = false
         if hasOpenAIKey { await load() }
     }
 
@@ -91,7 +97,8 @@ final class AssistantStore {
         } catch {
             problem = error.localizedDescription
         }
-        guard asked == provider else { return }
+        // Closing the notch cancels this, which says nothing about the provider.
+        guard asked == provider, !Task.isCancelled else { return }
         models = found
         isAvailable = !found.isEmpty
         hasLoaded = true
@@ -117,7 +124,7 @@ final class AssistantStore {
         } catch {
             message = error.localizedDescription
             // Back to the text field, so nothing has to be typed again.
-            messages.removeLast()
+            if !messages.isEmpty { messages.removeLast() }
             prompt = text
         }
     }
@@ -156,7 +163,7 @@ final class AssistantStore {
     private func askClaude(_ messages: [ChatMessage], session: AgentSession?) async throws -> String {
         guard let claude else { throw ClaudeCode.Failure(localized("Claude Code was not found on this Mac.")) }
         // Claude Code looks for a session among those of the folder it runs in.
-        let folder = session.map { URL(fileURLWithPath: $0.folder) } ?? supportFolder
+        let folder = session.map { URL(fileURLWithPath: $0.startFolder) } ?? supportFolder
         let result = await runTool(
             claude.tool, ClaudeCode.arguments(model: model, session: session?.sessionID),
             input: ClaudeCode.prompt(for: messages), folder: folder, path: claude.path, timeout: 180

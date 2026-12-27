@@ -109,3 +109,16 @@ final class ModuleSelectionTests: XCTestCase {
         XCTAssertEqual(selection.current, .calendar)
     }
 }
+
+final class DismissTests: XCTestCase {
+    func testStaysClosedUntilPointerLeaves() {
+        var machine = NotchStateMachine()
+        machine.set(.open)
+        machine.dismiss()
+        XCTAssertEqual(machine.tick(inside: true, held: false, now: 1), .closed)
+        XCTAssertEqual(machine.tick(inside: true, held: false, now: 5), .closed)
+        machine.tick(inside: false, held: false, now: 6)
+        machine.tick(inside: true, held: false, now: 7)
+        XCTAssertEqual(machine.tick(inside: true, held: false, now: 8), .open)
+    }
+}

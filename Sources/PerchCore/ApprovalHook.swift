@@ -6,10 +6,12 @@ public struct ApprovalRequest: Equatable, Identifiable, Sendable {
     public var sessionID: String
     public var folder: String
     public var tool: String
-    /// Exactly what the tool would do, for example the whole command.
+    /// Everything the tool was given: the whole command, then any other settings.
     public var detail: String
     /// The session's log file.
     public var log: String
+    /// The tool's input as JSON, to find this request in the log.
+    private var input: Data
 
     public var project: String { (folder as NSString).lastPathComponent }
 
@@ -22,29 +24,48 @@ public struct ApprovalRequest: Equatable, Identifiable, Sendable {
         folder = root["cwd"] as? String ?? ""
         log = root["transcript_path"] as? String ?? ""
         let input = root["tool_input"] as? [String: Any] ?? [:]
-        if let command = input["command"] as? String {
-            detail = command
-        } else if let data = try? JSONSerialization.data(
-            withJSONObject: input, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        ) {
-            detail = String(decoding: data, as: UTF8.self)
+        self.input = Self.json(input)
+        var rest = input
+        let command = rest.removeValue(forKey: "command") as? String
+        // Claude's own words about the command, and not part of what runs.
+        if tool == "Bash" { rest["description"] = nil }
+        if let command {
+            detail = rest.isEmpty ? command : "\(command)\n\n\(Self.text(rest))"
         } else {
-            detail = ""
+            detail = Self.text(input)
         }
     }
 
-    /// Claude Code asks in the terminal too, and does not say when it was answered there. A tool
-    /// result logged after the request tells. `log` is the end of the log, so its first line
-    /// may be cut off.
-    public static func wasAnswered(after date: Date, log: String) -> Bool {
+    private static func json(_ value: Any, _ options: JSONSerialization.WritingOptions = []) -> Data {
+        (try? JSONSerialization.data(withJSONObject: value, options: options.union([.sortedKeys, .withoutEscapingSlashes])))
+            ?? Data()
+    }
+
+    private static func text(_ value: [String: Any]) -> String {
+        String(decoding: json(value, .prettyPrinted), as: UTF8.self)
+    }
+
+    /// Claude Code asks in the terminal too, and does not say when it was answered there. A
+    /// result for this very tool use, logged after the request, tells. `log` is the end of the
+    /// log, so its first line may be cut off.
+    public func wasAnswered(after date: Date, log: String) -> Bool {
         let format = ISO8601DateFormatter()
         format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        for line in log.split(separator: "\n").reversed() {
-            guard let entry = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-                  let time = (entry["timestamp"] as? String).flatMap(format.date(from:)) else { continue }
-            if time <= date { return false }
-            let blocks = (entry["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []
-            if blocks.contains(where: { $0["type"] as? String == "tool_result" }) { return true }
+        var uses: Set<String> = []
+        for line in log.split(separator: "\n") {
+            guard let entry = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            else { continue }
+            let time = (entry["timestamp"] as? String).flatMap(format.date(from:))
+            for block in (entry["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? [] {
+                switch block["type"] as? String {
+                case "tool_use" where block["name"] as? String == tool
+                    && Self.json(block["input"] as? [String: Any] ?? [:]) == input:
+                    if let id = block["id"] as? String { uses.insert(id) }
+                case "tool_result":
+                    if let time, time > date, let id = block["tool_use_id"] as? String, uses.contains(id) { return true }
+                default: break
+                }
+            }
         }
         return false
     }

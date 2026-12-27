@@ -257,6 +257,7 @@
 "The server answered with error %@." = "服务器返回错误 %@。";
 "The token could not be saved in your keychain." = "无法将令牌存储到钥匙串。";
 "Thinking…" = "正在思考…";
+"This could not be saved in Reminders." = "无法存储到“提醒事项”。";
 "This is the newest version." = "已是最新版本。";
 "Thunderstorm" = "雷暴";
 "To" = "译为";

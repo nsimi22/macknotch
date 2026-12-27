@@ -29,9 +29,14 @@ public struct ShelfList: Equatable, Sendable {
         files = []
     }
 
-    /// Drops entries whose file has since been moved or deleted.
+    /// Drops entries whose file has since been moved or deleted. Files on a drive that is not
+    /// connected stay, because they come back with it.
     public mutating func removeMissing(exists: (URL) -> Bool) {
-        files.removeAll { !exists($0) }
+        files.removeAll { file in
+            let parts = file.pathComponents
+            if parts.count > 3, parts[1] == "Volumes", !exists(URL(fileURLWithPath: "/Volumes/\(parts[2])")) { return false }
+            return !exists(file)
+        }
     }
 
     public var paths: [String] { files.map(\.path) }

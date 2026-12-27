@@ -13,6 +13,7 @@ struct TaskItem: Identifiable, Equatable, Sendable {
 final class TasksStore {
     var access: Access = .notAsked
     var items: [TaskItem] = []
+    var message: String?
 
     @ObservationIgnored private let store = EKEventStore()
 
@@ -48,20 +49,39 @@ final class TasksStore {
         }
     }
 
-    func add(_ title: String) {
+    /// Returns false if nothing was saved.
+    func add(_ title: String) -> Bool {
         let title = title.trimmingCharacters(in: .whitespaces)
-        guard !title.isEmpty, let list = store.defaultCalendarForNewReminders() else { return }
+        guard !title.isEmpty else { return false }
         let reminder = EKReminder(eventStore: store)
         reminder.title = title
-        reminder.calendar = list
-        try? store.save(reminder, commit: true)
+        reminder.calendar = store.defaultCalendarForNewReminders()
+        guard reminder.calendar != nil, save(reminder) else {
+            message = localized("This could not be saved in Reminders.")
+            return false
+        }
         refresh()
+        return true
     }
 
     func complete(_ item: TaskItem) {
         guard let reminder = store.calendarItem(withIdentifier: item.id) as? EKReminder else { return }
         reminder.isCompleted = true
-        try? store.save(reminder, commit: true)
+        guard save(reminder) else {
+            reminder.reset()
+            message = localized("This could not be saved in Reminders.")
+            return
+        }
         items.removeAll { $0.id == item.id }
+    }
+
+    private func save(_ reminder: EKReminder) -> Bool {
+        do {
+            try store.save(reminder, commit: true)
+            message = nil
+            return true
+        } catch {
+            return false
+        }
     }
 }

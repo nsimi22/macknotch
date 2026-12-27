@@ -142,6 +142,15 @@ final class ShelfListTests: XCTestCase {
         XCTAssertTrue(shelf.files.isEmpty)
     }
 
+    func testKeepsFilesOnDisconnectedDrive() {
+        let file = URL(fileURLWithPath: "/Volumes/USB/a.txt")
+        var shelf = ShelfList(files: [file])
+        shelf.removeMissing { _ in false }
+        XCTAssertEqual(shelf.files, [file])
+        shelf.removeMissing { $0.path == "/Volumes/USB" }
+        XCTAssertTrue(shelf.files.isEmpty)
+    }
+
     func testPathsRoundTrip() {
         let shelf = ShelfList(files: [a, b])
         XCTAssertEqual(ShelfList(paths: shelf.paths), shelf)

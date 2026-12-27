@@ -12,16 +12,18 @@ SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 
 # STRINGS_DIR makes the compiler list the app's text there, for check-translations.py.
 FLAGS=()
+# UNIVERSAL=1 also builds for Intel Macs, which needs all of Xcode.
+if [ -n "${UNIVERSAL:-}" ]; then FLAGS+=(--arch arm64 --arch x86_64); fi
 if [ -n "${STRINGS_DIR:-}" ]; then
     mkdir -p "$STRINGS_DIR"
-    FLAGS=(-Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGS_DIR")
+    FLAGS+=(-Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGS_DIR")
 fi
 swift build -c release --product "$NAME" ${FLAGS[@]+"${FLAGS[@]}"}
 
 APP="build/$NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$(swift build -c release --show-bin-path)/$NAME" "$APP/Contents/MacOS/$NAME"
+cp "$(swift build -c release ${FLAGS[@]+"${FLAGS[@]}"} --show-bin-path)/$NAME" "$APP/Contents/MacOS/$NAME"
 if [ -d Languages ]; then cp -R Languages/ "$APP/Contents/Resources/"; fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST

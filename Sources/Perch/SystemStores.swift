@@ -118,7 +118,7 @@ final class AgentsStore {
             .filter { $0.1 > Date().addingTimeInterval(-24 * 3600) }
             .sorted { $0.1 > $1.1 }
         return logs.prefix(12).compactMap { file, date in
-            AgentSession(id: file.lastPathComponent, log: logTail(file), updatedAt: date)
+            AgentSession(id: file.lastPathComponent, start: logStart(file), log: logTail(file), updatedAt: date)
         }
     }
 }

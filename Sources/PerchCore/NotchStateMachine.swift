@@ -17,6 +17,8 @@ public struct NotchStateMachine: Equatable, Sendable {
 
     /// When the pointer began arguing for the other phase.
     private var pendingSince: TimeInterval?
+    /// Set when the user closed the notch with the pointer still on it.
+    private var waitsForExit = false
 
     public init(openDelay: TimeInterval = 0.12, closeDelay: TimeInterval = 0.35) {
         self.openDelay = openDelay
@@ -30,7 +32,8 @@ public struct NotchStateMachine: Equatable, Sendable {
     ///   - now: a monotonic time in seconds.
     @discardableResult
     public mutating func tick(inside: Bool, held: Bool, now: TimeInterval) -> Phase {
-        let wantsChange = phase == .closed ? inside && !held : !inside && !held
+        if !inside { waitsForExit = false }
+        let wantsChange = phase == .closed ? inside && !held && !waitsForExit : !inside && !held
         guard wantsChange else {
             pendingSince = nil
             return phase
@@ -47,5 +50,12 @@ public struct NotchStateMachine: Equatable, Sendable {
     public mutating func set(_ newPhase: Phase) {
         phase = newPhase
         pendingSince = nil
+        waitsForExit = false
+    }
+
+    /// Closes, and stays closed until the pointer has left once.
+    public mutating func dismiss() {
+        set(.closed)
+        waitsForExit = true
     }
 }

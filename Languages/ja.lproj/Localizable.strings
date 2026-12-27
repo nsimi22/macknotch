@@ -257,6 +257,7 @@
 "The server answered with error %@." = "サーバがエラー%@を返しました。";
 "The token could not be saved in your keychain." = "トークンをキーチェーンに保存できませんでした。";
 "Thinking…" = "考え中…";
+"This could not be saved in Reminders." = "リマインダーに保存できませんでした。";
 "This is the newest version." = "最新バージョンです。";
 "Thunderstorm" = "雷雨";
 "To" = "翻訳先";

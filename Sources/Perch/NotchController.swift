@@ -40,6 +40,7 @@ final class NotchController {
             guard let self, !self.pointerIsInside else { return }
             self.close()
         }
+        container.onFilesEnded = { [weak self] in self?.endFileDrag() }
         container.onFilesDropped = { [weak self] in self?.filesDropped($0) }
 
         panel.setFrame(visibleFrame, display: true)
@@ -69,6 +70,7 @@ final class NotchController {
     func close() {
         state.isPinned = false
         show(.closed)
+        machine.dismiss()
     }
 
     private func show(_ phase: NotchStateMachine.Phase) {
@@ -110,6 +112,8 @@ final class NotchController {
 
     private func checkPointer() {
         let inside = pointerIsInside
+        // A cancelled drag does not always report its end.
+        if !inside || NSEvent.pressedMouseButtons == 0 { endFileDrag() }
         let staysOpen = state.isOpen && (state.isPinned || panel.isKeyWindow || state.overlay != nil)
         let phase = machine.tick(
             inside: inside,
@@ -128,6 +132,11 @@ final class NotchController {
     private func filesMoved() {
         let index = state.tiles(count: DropAction.allCases.count).index(at: NSEvent.mouseLocation)
         setOverlay(.drop(hovered: state.isOpen ? index.map { DropAction.allCases[$0] } : nil))
+    }
+
+    /// Puts the module back, and lets the pointer decide whether the notch closes.
+    private func endFileDrag() {
+        if case .drop = state.overlay { state.overlay = nil }
     }
 
     private func filesDropped(_ files: [URL]) {

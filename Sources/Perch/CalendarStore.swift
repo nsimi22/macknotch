@@ -17,6 +17,12 @@ final class CalendarStore {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        // Also sent after waking up on another day.
+        NotificationCenter.default.addObserver(
+            forName: .NSCalendarDayChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
         refresh()
     }
 

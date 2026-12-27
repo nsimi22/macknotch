@@ -12,7 +12,11 @@ final class WeatherStore {
     var usesFahrenheit: Bool {
         didSet {
             UserDefaults.standard.set(usesFahrenheit, forKey: "usesFahrenheit")
+            guard usesFahrenheit != oldValue else { return }
+            // The old numbers are in the other unit.
+            report = nil
             updatedAt = nil
+            Task { await refresh() }
         }
     }
     var report: WeatherReport?
@@ -45,12 +49,18 @@ final class WeatherStore {
     /// Asks for a new forecast at most every 15 minutes.
     func refresh() async {
         if let updatedAt, Date().timeIntervalSince(updatedAt) < 15 * 60 { return }
-        guard let place, let url = OpenMeteo.forecastURL(for: place, fahrenheit: usesFahrenheit) else { return }
+        let fahrenheit = usesFahrenheit
+        guard let place, let url = OpenMeteo.forecastURL(for: place, fahrenheit: fahrenheit) else { return }
         do {
-            report = try OpenMeteo.report(from: await fetch(URLRequest(url: url)), now: Date())
+            let report = try OpenMeteo.report(from: await fetch(URLRequest(url: url)), now: Date())
+            // Either may have changed while this was waiting.
+            guard fahrenheit == usesFahrenheit, place == self.place else { return }
+            self.report = report
             updatedAt = Date()
             message = nil
         } catch {
+            // Closing the notch cancels this, which is not a problem to show.
+            if Task.isCancelled { return }
             message = error.localizedDescription
         }
     }
@@ -81,8 +91,14 @@ final class LyricsStore {
         if let track, track.isSameTrack(as: newTrack) { return }
         track = newTrack
         lyrics = nil
-        guard let url = Lyrics.searchURL(for: newTrack), let data = try? await fetch(URLRequest(url: url)),
-              track?.isSameTrack(as: newTrack) == true else { return }
+        guard let url = Lyrics.searchURL(for: newTrack) else { return }
+        let data = try? await fetch(URLRequest(url: url))
+        guard track?.isSameTrack(as: newTrack) == true else { return }
+        guard let data else {
+            // Not finished, so the next look at this song tries again.
+            track = nil
+            return
+        }
         lyrics = Lyrics.decode(data)
     }
 }

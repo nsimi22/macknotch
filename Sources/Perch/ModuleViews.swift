@@ -59,9 +59,15 @@ struct MediaView: View {
     let isPreview: Bool
 
     var body: some View {
-        content.task(id: media.nowPlaying?.title) {
+        content.task(id: lyricsKey) {
             if !isPreview { await lyrics.load(for: media.nowPlaying) }
         }
+    }
+
+    /// Changes with the song and with the switch in Settings.
+    private var lyricsKey: [String] {
+        guard lyrics.isEnabled, let track = media.nowPlaying else { return [] }
+        return ["\(track.player)", track.title, track.artist, track.album]
     }
 
     @ViewBuilder private var content: some View {

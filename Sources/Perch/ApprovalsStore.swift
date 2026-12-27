@@ -79,7 +79,7 @@ final class ApprovalsStore {
             guard !seen.contains(id), let input = try? Data(contentsOf: file),
                   let request = ApprovalRequest(id: id, hookInput: input) else { continue }
             let date = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            if let date, ApprovalRequest.wasAnswered(after: date, log: logTail(URL(fileURLWithPath: request.log))) {
+            if let date, request.wasAnswered(after: date, log: logTail(URL(fileURLWithPath: request.log))) {
                 try? FileManager.default.removeItem(at: file)
                 continue
             }
@@ -98,6 +98,12 @@ final class ApprovalsStore {
             message = localized("The answer could not be sent. Please answer in the terminal.")
         }
     }
+}
+
+func logStart(_ file: URL) -> String {
+    guard let handle = try? FileHandle(forReadingFrom: file) else { return "" }
+    defer { try? handle.close() }
+    return String(decoding: (try? handle.read(upToCount: 65_536)) ?? Data(), as: UTF8.self)
 }
 
 /// The end of a log. Logs can be very long, and only the end is needed.

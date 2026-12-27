@@ -223,9 +223,9 @@ struct TasksView: View {
                 TextField("Add a task", text: $newTitle)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit {
-                        tasks.add(newTitle)
-                        newTitle = ""
+                        if tasks.add(newTitle) { newTitle = "" }
                     }
+                if let message = tasks.message { Text(message).font(.caption).foregroundStyle(.red) }
                 if tasks.items.isEmpty {
                     Placeholder(symbol: "checkmark.circle", text: "All done.")
                 } else {

@@ -51,16 +51,25 @@ public enum Ollama {
 public enum OpenAI {
     public static let host = "https://api.openai.com/v1"
 
-    /// The account's chat models. The list also has speech, image, and search models.
+    /// The account's chat models, the newest full-size one first. The list also has speech,
+    /// image, and search models, pro models that do not work with chat, and dated copies.
     public static func models(from data: Data) throws -> [String] {
         struct Response: Decodable {
             struct Model: Decodable { var id: String }
             var data: [Model]
         }
-        let others = ["audio", "realtime", "transcribe", "tts", "image", "instruct", "search", "codex"]
+        let others = ["audio", "realtime", "transcribe", "tts", "image", "instruct", "search", "codex", "pro"]
+        func version(_ id: String) -> String { id.split(separator: "-").prefix(2).joined(separator: "-") }
         return try JSONDecoder().decode(Response.self, from: data).data.map(\.id)
-            .filter { id in id.hasPrefix("gpt-") && !others.contains { id.contains($0) } }
-            .sorted(by: >)
+            .filter { id in
+                let parts = id.split(separator: "-").map(String.init)
+                let isDated = parts.dropFirst(2).contains { $0.count >= 4 && Int($0) != nil }
+                return parts.first == "gpt" && !isDated && !others.contains { parts.contains($0) }
+            }
+            .sorted {
+                let order = version($0).compare(version($1), options: .numeric)
+                return order == .orderedSame ? $0 < $1 : order == .orderedDescending
+            }
     }
 
     public static func reply(from data: Data) throws -> String {

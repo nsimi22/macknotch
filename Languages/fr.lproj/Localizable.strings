@@ -257,6 +257,7 @@
 "The server answered with error %@." = "Le serveur a renvoyé l’erreur %@.";
 "The token could not be saved in your keychain." = "Le jeton n’a pas pu être enregistré dans votre trousseau.";
 "Thinking…" = "Réflexion…";
+"This could not be saved in Reminders." = "Impossible d’enregistrer dans Rappels.";
 "This is the newest version." = "C’est la version la plus récente.";
 "Thunderstorm" = "Orage";
 "To" = "Vers";

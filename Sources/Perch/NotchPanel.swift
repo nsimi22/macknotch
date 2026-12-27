@@ -59,6 +59,7 @@ final class NotchContainerView: NSView {
     /// Also called as the files move.
     var onFilesOver: () -> Void = {}
     var onFilesExited: () -> Void = {}
+    var onFilesEnded: () -> Void = {}
     var onFilesDropped: ([URL]) -> Void = { _ in }
 
     override init(frame: NSRect) {
@@ -90,6 +91,8 @@ final class NotchContainerView: NSView {
     override func draggingExited(_ sender: NSDraggingInfo?) {
         if sender?.draggingSource == nil { onFilesExited() }
     }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) { onFilesEnded() }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         let urls = files(in: sender)

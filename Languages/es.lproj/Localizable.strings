@@ -257,6 +257,7 @@
 "The server answered with error %@." = "El servidor respondió con el error %@.";
 "The token could not be saved in your keychain." = "No se pudo guardar el token en tu llavero.";
 "Thinking…" = "Pensando…";
+"This could not be saved in Reminders." = "No se pudo guardar en Recordatorios.";
 "This is the newest version." = "Esta es la versión más reciente.";
 "Thunderstorm" = "Tormenta";
 "To" = "A";

@@ -257,6 +257,7 @@
 "The server answered with error %@." = "De server gaf fout %@.";
 "The token could not be saved in your keychain." = "Het token kon niet in je sleutelhanger worden bewaard.";
 "Thinking…" = "Denkt na…";
+"This could not be saved in Reminders." = "Dit kon niet in Herinneringen worden bewaard.";
 "This is the newest version." = "Dit is de nieuwste versie.";
 "Thunderstorm" = "Onweer";
 "To" = "Naar";

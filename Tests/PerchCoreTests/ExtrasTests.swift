@@ -27,14 +27,30 @@ final class ApprovalTests: XCTestCase {
         }
     }
 
+    func testShowsEverySetting() throws {
+        let bash = #"{"tool_name":"Bash","tool_input":{"command":"ls","description":"List","dangerouslyDisableSandbox":true}}"#
+        let detail = try XCTUnwrap(ApprovalRequest(id: "1", hookInput: data(bash))).detail
+        XCTAssertTrue(detail.hasPrefix("ls\n"))
+        XCTAssertTrue(detail.contains("dangerouslyDisableSandbox"))
+        let other = #"{"tool_name":"mcp__a__run","tool_input":{"command":"restart","description":"d","host":"prod"}}"#
+        let otherDetail = try XCTUnwrap(ApprovalRequest(id: "2", hookInput: data(other))).detail
+        XCTAssertTrue(otherDetail.contains("prod") && otherDetail.contains("description"))
+    }
+
     func testSeesAnswerInTerminal() throws {
         let asked = Date(timeIntervalSince1970: 1_798_384_595.8)
-        func log(_ time: String) -> String {
-            #"cut off"}"# + "\n" + #"{"type":"user","timestamp":"\#(time)","message":{"content":[{"type":"tool_result"}]}}"#
-                + "\n" + #"{"type":"file-history-snapshot"}"#
+        let input = #"{"tool_name":"Bash","tool_input":{"command":"make","description":"Build"}}"#
+        let request = try XCTUnwrap(ApprovalRequest(id: "1", hookInput: data(input)))
+        func log(_ time: String, answered id: String) -> String {
+            #"cut off"}"# + "\n"
+                + #"{"message":{"content":[{"type":"tool_use","id":"a","name":"Bash","input":{"command":"ls"}}]}}"# + "\n"
+                + #"{"message":{"content":[{"type":"tool_use","id":"b","name":"Bash","input":{"description":"Build","command":"make"}}]}}"#
+                + "\n" + #"{"timestamp":"\#(time)","message":{"content":[{"type":"tool_result","tool_use_id":"\#(id)"}]}}"#
         }
-        XCTAssertTrue(ApprovalRequest.wasAnswered(after: asked, log: log("2026-12-27T15:16:37.586Z")))
-        XCTAssertFalse(ApprovalRequest.wasAnswered(after: asked, log: log("2026-12-27T15:16:30.000Z")))
+        XCTAssertTrue(request.wasAnswered(after: asked, log: log("2026-12-27T15:16:37.586Z", answered: "b")))
+        XCTAssertFalse(request.wasAnswered(after: asked, log: log("2026-12-27T15:16:30.000Z", answered: "b")))
+        // Another tool that ran at the same time.
+        XCTAssertFalse(request.wasAnswered(after: asked, log: log("2026-12-27T15:16:37.586Z", answered: "a")))
     }
 
     func testInstallKeepsOtherSettings() throws {
@@ -134,8 +150,8 @@ final class AssistantTests: XCTestCase {
     }
 
     func testOpenAI() throws {
-        let list = #"{"data":[{"id":"gpt-5"},{"id":"gpt-4o-audio-preview"},{"id":"whisper-1"},{"id":"gpt-5-mini"}]}"#
-        XCTAssertEqual(try OpenAI.models(from: data(list)), ["gpt-5-mini", "gpt-5"])
+        let list = #"{"data":[{"id":"gpt-5"},{"id":"gpt-4o-audio-preview"},{"id":"whisper-1"},{"id":"gpt-5-mini"},{"id":"gpt-5.2"},{"id":"gpt-5.2-pro"},{"id":"gpt-5-2025-08-07"},{"id":"gpt-4-0613"}]}"#
+        XCTAssertEqual(try OpenAI.models(from: data(list)), ["gpt-5.2", "gpt-5", "gpt-5-mini"])
         XCTAssertEqual(try OpenAI.reply(from: data(#"{"choices":[{"message":{"content":" yes "}}]}"#)), "yes")
     }
 }

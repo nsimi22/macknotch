@@ -84,6 +84,8 @@ final class AppModel {
         let active = defaults.string(forKey: "activeProfile").flatMap { id in profiles.first { $0.id.uuidString == id } }
         self.profiles = profiles
         activeProfile = active?.id
+        // So that a profile whose hours ended while Perch was closed is switched off.
+        dueProfile = active?.isScheduled == true ? active?.id : nil
         modules = ModuleSelection(enabled: active?.modules ?? Self.standardModules)
         showsLockScreen = flag("showsLockScreen", default: false)
         handlesMediaKeys = flag("handlesMediaKeys", default: false)
@@ -119,6 +121,7 @@ final class AppModel {
     func deleteActiveProfile() {
         let id = activeProfile
         activateProfile(nil)
+        if dueProfile == id { dueProfile = nil }
         profiles.removeAll { $0.id == id }
     }
 
@@ -136,6 +139,11 @@ final class AppModel {
                 symbol: isMuted || level == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill",
                 text: isMuted ? localized("Muted") : level.formatted(.percent.precision(.fractionLength(0)))
             )
+        }
+        DistributedNotificationCenter.default().addObserver(
+            forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.health.rested() }
         }
         mediaKeys.volume = volume
         mediaKeys.onBrightness = { [weak self] level in

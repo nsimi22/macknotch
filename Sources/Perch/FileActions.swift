@@ -35,8 +35,8 @@ enum FileActions {
 
     nonisolated private static func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
-    /// Makes one zip next to the first file.
-    private static func zip(_ files: [URL]) async -> Bool {
+    /// Makes one zip next to the first file. Not on the main thread, because copying can be slow.
+    nonisolated private static func zip(_ files: [URL]) async -> Bool {
         guard let first = files.first else { return false }
         let folder = first.deletingLastPathComponent()
         let name = files.count == 1 ? first.deletingPathExtension().lastPathComponent : localized("Archive")

@@ -70,6 +70,7 @@ final class HealthStore {
 
     @ObservationIgnored private var lastMove = Date()
     @ObservationIgnored private var lastEyeBreak = Date()
+    @ObservationIgnored private var lastTick = Date()
 
     init() {
         log = Saved.load(HealthLog.self, "healthLog") ?? HealthLog(day: dayKey(for: Date()))
@@ -104,6 +105,9 @@ final class HealthStore {
     func tick(_ now: Date) -> Reminder? {
         let today = dayKey(for: now)
         if log.day != today { log.startDay(today) }
+        // This runs every second, so a gap means that the Mac was asleep.
+        if now.timeIntervalSince(lastTick) > 60 { rested() }
+        lastTick = now
         if remindsToRestEyes, now.timeIntervalSince(lastEyeBreak) >= Self.eyeInterval {
             lastEyeBreak = now
             return .restEyes
@@ -113,6 +117,12 @@ final class HealthStore {
             return .move
         }
         return nil
+    }
+
+    /// Time away from the Mac counts as a break.
+    func rested() {
+        lastMove = Date()
+        lastEyeBreak = Date()
     }
 
     func tookBreak() {

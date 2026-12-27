@@ -257,6 +257,7 @@
 "The server answered with error %@." = "서버에서 오류 %@을(를) 반환했습니다.";
 "The token could not be saved in your keychain." = "토큰을 키체인에 저장할 수 없습니다.";
 "Thinking…" = "생각 중…";
+"This could not be saved in Reminders." = "미리 알림에 저장할 수 없습니다.";
 "This is the newest version." = "최신 버전입니다.";
 "Thunderstorm" = "뇌우";
 "To" = "번역 언어";

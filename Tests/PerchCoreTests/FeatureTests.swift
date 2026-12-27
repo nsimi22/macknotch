@@ -209,6 +209,9 @@ final class ServiceTests: XCTestCase {
         let session = try XCTUnwrap(AgentSession(id: "1", log: log, updatedAt: start))
         XCTAssertEqual(session.project, "app")
         XCTAssertEqual(session.lastMessage, "Using Bash")
+        XCTAssertEqual(session.startFolder, "/Users/me/app")
+        let moved = AgentSession(id: "1", start: #"{"type":"mode"}"# + "\n" + #"{"cwd":"/Users/me"}"#, log: log, updatedAt: start)
+        XCTAssertEqual(moved?.startFolder, "/Users/me")
         XCTAssertNil(AgentSession(id: "1", log: "{}", updatedAt: start))
     }
 
