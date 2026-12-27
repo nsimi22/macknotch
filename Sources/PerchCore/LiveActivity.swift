@@ -2,6 +2,8 @@ import Foundation
 
 /// What the closed notch shows at its sides. Only one shows at a time.
 public enum LiveActivity: Equatable, Sendable {
+    /// Claude Code waits for an answer in this project.
+    case approval(project: String)
     /// A short message that clears itself, such as a volume change.
     case notice(symbol: String, text: String)
     case timer(FocusTimer)
@@ -12,8 +14,10 @@ public enum LiveActivity: Equatable, Sendable {
     public static let eventLeadTime: TimeInterval = 10 * 60
 
     public static func current(
-        notice: LiveActivity?, timer: FocusTimer?, events: [AgendaEvent], media: NowPlaying?, now: Date
+        approval: ApprovalRequest? = nil, notice: LiveActivity?, timer: FocusTimer?, events: [AgendaEvent],
+        media: NowPlaying?, now: Date
     ) -> LiveActivity? {
+        if let approval { return .approval(project: approval.project) }
         if let notice { return notice }
         if let timer, timer.isRunning { return .timer(timer) }
         let soon = events

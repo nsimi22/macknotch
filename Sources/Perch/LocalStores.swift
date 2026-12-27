@@ -59,6 +59,12 @@ final class HealthStore {
         didSet { UserDefaults.standard.set(remindsToRestEyes, forKey: "remindsToRestEyes"); lastEyeBreak = Date() }
     }
 
+    /// What an iPhone shortcut saved to a file the user chose.
+    var phone: PhoneHealth?
+    var phoneFile: String? {
+        didSet { UserDefaults.standard.set(phoneFile, forKey: "phoneHealthFile") }
+    }
+
     static let moveInterval: TimeInterval = 60 * 60
     static let eyeInterval: TimeInterval = 20 * 60
 
@@ -69,6 +75,24 @@ final class HealthStore {
         log = Saved.load(HealthLog.self, "healthLog") ?? HealthLog(day: dayKey(for: Date()))
         remindsToMove = UserDefaults.standard.bool(forKey: "remindsToMove")
         remindsToRestEyes = UserDefaults.standard.bool(forKey: "remindsToRestEyes")
+        phoneFile = UserDefaults.standard.string(forKey: "phoneHealthFile")
+    }
+
+    func refreshPhone() async {
+        guard let phoneFile else { return }
+        // Off the main thread, because iCloud may have to download the file first.
+        let text = await Task.detached { try? String(contentsOfFile: phoneFile, encoding: .utf8) }.value
+        phone = text.map { PhoneHealth(text: $0) }
+    }
+
+    func choosePhoneFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.plainText]
+        panel.message = "Choose the text file that your iPhone shortcut saves to iCloud Drive."
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        phoneFile = file.path
+        Task { await refreshPhone() }
     }
 
     enum Reminder {

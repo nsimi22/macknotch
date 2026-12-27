@@ -1,0 +1,26 @@
+name: Release
+
+# Push a tag such as v0.2.0 to publish a version. Perch looks here for updates.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: swift test
+      - name: Build app
+        run: VERSION="${GITHUB_REF_NAME#v}" scripts/build-app.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ditto -c -k --keepParent build/Perch.app Perch.zip
+          gh release create "$GITHUB_REF_NAME" Perch.zip --verify-tag --generate-notes

@@ -440,6 +440,7 @@ struct WeatherView: View {
 
 struct HealthView: View {
     @Bindable var health: HealthStore
+    let isPreview: Bool
     @State private var breathingSince: Date?
 
     var body: some View {
@@ -465,11 +466,30 @@ struct HealthView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Toggle("Remind me to move every hour", isOn: $health.remindsToMove)
                     Toggle("Rest my eyes every 20 minutes", isOn: $health.remindsToRestEyes)
+                    Divider()
+                    phone
                 }
                 .font(.callout)
                 .frame(width: 180)
             }
             .frame(maxHeight: .infinity)
+            .refresh(every: 60, unless: isPreview) { await health.refreshPhone() }
+        }
+    }
+
+    @ViewBuilder private var phone: some View {
+        if let entries = health.phone?.entries, !entries.isEmpty {
+            ForEach(entries) { entry in
+                HStack {
+                    Text(entry.name).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(entry.value).fontWeight(.semibold)
+                }
+                .font(.caption)
+                .lineLimit(1)
+            }
+        } else {
+            Button("Connect iPhone Health") { health.choosePhoneFile() }
         }
     }
 

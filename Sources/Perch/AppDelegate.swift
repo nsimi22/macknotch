@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var notches: NotchManager?
     private var snapper: WindowSnapper?
     private var shortcut: Shortcut?
+    private var lockScreen: LockScreenPlayer?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
     private var moduleWindows: [NotchModule: NSWindow] = [:]
@@ -16,7 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.openSettings = { [weak self] in self?.showSettings() }
         model.openWindow = { [weak self] in self?.showWindow(for: $0) }
+        // Writing to a tool that has already quit must not end the app.
+        signal(SIGPIPE, SIG_IGN)
         model.start()
+        lockScreen = LockScreenPlayer(model: model)
 
         let notches = NotchManager(model: model)
         self.notches = notches

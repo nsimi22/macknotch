@@ -87,49 +87,6 @@ final class LyricsStore {
     }
 }
 
-/// Pull requests on GitHub that wait for the user, or that they opened.
-@MainActor
-@Observable
-final class ReviewsStore {
-    var hasToken: Bool
-    var toReview: [PullRequest] = []
-    var mine: [PullRequest] = []
-    var message: String?
-
-    init() {
-        hasToken = Keychain.read("github") != nil
-    }
-
-    func setToken(_ token: String?) {
-        let saved = Keychain.save(token, "github")
-        hasToken = token != nil && saved
-        message = saved ? nil : "The token could not be saved in your keychain."
-        toReview = []
-        mine = []
-    }
-
-    func refresh() async {
-        guard let token = Keychain.read("github") else { return }
-        do {
-            toReview = try await search("review-requested:@me", token: token)
-            mine = try await search("author:@me", token: token)
-            message = nil
-        } catch let error as HTTPError where error.status == 401 {
-            message = "GitHub did not accept the token."
-        } catch {
-            message = error.localizedDescription
-        }
-    }
-
-    private func search(_ filter: String, token: String) async throws -> [PullRequest] {
-        guard let url = PullRequest.searchURL(filter) else { return [] }
-        var request = URLRequest(url: url)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        return try PullRequest.decode(await fetch(request))
-    }
-}
-
 enum Keychain {
     private static func query(_ account: String) -> [String: Any] {
         [
@@ -155,66 +112,5 @@ enum Keychain {
         var item = query(account)
         item[kSecValueData as String] = Data(value.utf8)
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
-    }
-}
-
-/// Asks an AI model that runs on this Mac through Ollama.
-@MainActor
-@Observable
-final class AssistantStore {
-    enum Mode: String, CaseIterable {
-        case ask = "Ask"
-        case translate = "Translate"
-    }
-
-    static let languages = [
-        "English", "Spanish", "French", "German", "Italian", "Portuguese", "Dutch", "Polish", "Japanese",
-        "Korean", "Chinese",
-    ]
-
-    var mode: Mode = .ask
-    var language: String {
-        didSet { UserDefaults.standard.set(language, forKey: "translationLanguage") }
-    }
-    var model: String {
-        didSet { UserDefaults.standard.set(model, forKey: "assistantModel") }
-    }
-    var models: [String] = []
-    var isAvailable = false
-    var prompt = ""
-    var reply = ""
-    var isBusy = false
-
-    init() {
-        language = UserDefaults.standard.string(forKey: "translationLanguage") ?? "Spanish"
-        model = UserDefaults.standard.string(forKey: "assistantModel") ?? ""
-    }
-
-    func loadModels() async {
-        guard let url = URL(string: "\(Ollama.host)/api/tags"),
-              let found = try? Ollama.models(from: await fetch(URLRequest(url: url))) else {
-            isAvailable = false
-            return
-        }
-        models = found
-        isAvailable = !found.isEmpty
-        if !found.contains(model), let first = found.first { model = first }
-    }
-
-    func send() async {
-        guard !isBusy, !prompt.isEmpty, let url = URL(string: "\(Ollama.host)/api/chat") else { return }
-        isBusy = true
-        defer { isBusy = false }
-        do {
-            var request = URLRequest(url: url, timeoutInterval: 180)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try Ollama.chatBody(
-                model: model, prompt: mode == .ask ? prompt : Ollama.translationPrompt(prompt, to: language)
-            )
-            reply = try Ollama.reply(from: await fetch(request))
-        } catch {
-            reply = "That did not work: \(error.localizedDescription)"
-        }
     }
 }

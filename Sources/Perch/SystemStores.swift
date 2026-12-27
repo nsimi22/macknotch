@@ -118,17 +118,8 @@ final class AgentsStore {
             .filter { $0.1 > Date().addingTimeInterval(-24 * 3600) }
             .sorted { $0.1 > $1.1 }
         return logs.prefix(12).compactMap { file, date in
-            AgentSession(id: file.lastPathComponent, log: tail(of: file), updatedAt: date)
+            AgentSession(id: file.lastPathComponent, log: logTail(file), updatedAt: date)
         }
-    }
-
-    /// Logs can be very long, and only the end is needed.
-    nonisolated private static func tail(of file: URL) -> String {
-        guard let handle = try? FileHandle(forReadingFrom: file) else { return "" }
-        defer { try? handle.close() }
-        let size = (try? handle.seekToEnd()) ?? 0
-        try? handle.seek(toOffset: size > 65_536 ? size - 65_536 : 0)
-        return String(decoding: (try? handle.readToEnd()) ?? Data(), as: UTF8.self)
     }
 }
 
@@ -202,6 +193,37 @@ final class VolumeMonitor {
                 MainActor.assumeIsolated { self?.changed(found) }
             }
         }
+    }
+
+    /// Returns false for devices without a volume of their own, such as many monitors.
+    func step(up: Bool, fine: Bool) -> Bool {
+        guard let now = read() else { return false }
+        var level = Float32(MediaKey.level(now.level, up: up, fine: fine))
+        var address = Self.address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput)
+        guard AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &level) == noErr
+        else { return false }
+        if now.isMuted { _ = setMuted(false) }
+        report()
+        return true
+    }
+
+    func toggleMute() -> Bool {
+        guard let now = read(), setMuted(!now.isMuted) else { return false }
+        report()
+        return true
+    }
+
+    private func setMuted(_ isMuted: Bool) -> Bool {
+        var muted = UInt32(isMuted ? 1 : 0)
+        var address = Self.address(kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput)
+        return AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &muted) == noErr
+    }
+
+    /// Shows the level even at the ends, where nothing changes.
+    private func report() {
+        guard let now = read() else { return }
+        last = now
+        onChange(now.level, now.isMuted)
     }
 
     private func changed(_ source: AudioDeviceID) {

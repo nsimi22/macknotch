@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 NAME="Perch"
 BUNDLE_ID="${BUNDLE_ID:-local.perch.app}"
-VERSION="0.1.0"
+VERSION="${VERSION:-0.1.0}"
 # "-" signs for this Mac only. Set SIGN_IDENTITY to a certificate name to keep macOS
 # permissions between rebuilds.
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"

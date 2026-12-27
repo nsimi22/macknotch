@@ -53,6 +53,7 @@ private struct LiveStrip: View {
 
     @ViewBuilder private var leading: some View {
         switch activity {
+        case .approval: Image(systemName: "hand.raised.fill").foregroundStyle(.orange)
         case .notice(let symbol, _): Image(systemName: symbol)
         case .timer(let timer): Image(systemName: timer.session == .work ? "timer" : "cup.and.saucer.fill")
         case .event: Image(systemName: "calendar")
@@ -62,6 +63,7 @@ private struct LiveStrip: View {
 
     @ViewBuilder private var trailing: some View {
         switch activity {
+        case .approval: Text("Allow?")
         case .notice(_, let text): Text(text)
         case .timer(let timer): Text(playbackTime(timer.remaining(at: now)))
         case .event(let event): Text("\(max(1, Int((event.start.timeIntervalSince(now) / 60).rounded(.up)))) min")
@@ -76,6 +78,7 @@ private struct LiveStrip: View {
 
     private var label: String {
         switch activity {
+        case .approval(let project): "Claude Code waits for your answer in \(project)"
         case .notice(_, let text): text
         case .timer(let timer): "\(timer.session.title), \(durationText(timer.remaining(at: now))) left"
         case .event(let event): "\(event.title), \(Agenda.relativeLabel(for: event, now: now))"
@@ -151,7 +154,7 @@ private struct OpenNotch: View {
                     let isCurrent = module == model.modules.current
                     Button { model.modules.select(module) } label: {
                         Image(systemName: module.symbolName)
-                            .frame(width: 34, height: 26)
+                            .frame(width: 32, height: 26)
                             .background(.white.opacity(isCurrent ? 0.2 : 0), in: Capsule())
                             .contentShape(Capsule())
                     }

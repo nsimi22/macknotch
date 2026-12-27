@@ -13,6 +13,15 @@ enum Saved {
     }
 }
 
+/// `~/Library/Application Support/Perch`, readable by this user only.
+let supportFolder: URL = {
+    let folder = URL.applicationSupportDirectory.appendingPathComponent(AppInfo.name)
+    try? FileManager.default.createDirectory(
+        at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+    )
+    return folder
+}()
+
 /// Whether macOS lets Perch read something.
 enum Access {
     case notAsked
@@ -26,14 +35,24 @@ struct ToolResult: Sendable {
     var succeeded = false
 }
 
-/// Runs a command-line tool off the main thread.
-func runTool(_ path: String, _ arguments: [String]) async -> ToolResult {
+/// Runs a command-line tool off the main thread. `path` replaces the PATH it sees.
+func runTool(
+    _ tool: String, _ arguments: [String], input: String? = nil, folder: URL? = nil, path: String? = nil,
+    timeout: TimeInterval? = nil
+) async -> ToolResult {
     await withCheckedContinuation { continuation in
         DispatchQueue.global(qos: .userInitiated).async {
             let process = Process()
             let output = Pipe()
             let errors = Pipe()
-            process.executableURL = URL(fileURLWithPath: path)
+            process.executableURL = URL(fileURLWithPath: tool)
+            process.currentDirectoryURL = folder
+            if let path {
+                process.environment = ProcessInfo.processInfo.environment.merging(["PATH": path]) { $1 }
+            }
+            let inputPipe = input.map { _ in Pipe() }
+            // Without this a tool that reads input would wait forever.
+            process.standardInput = inputPipe ?? FileHandle.nullDevice
             process.arguments = arguments
             process.standardOutput = output
             process.standardError = errors
@@ -42,6 +61,15 @@ func runTool(_ path: String, _ arguments: [String]) async -> ToolResult {
             } catch {
                 continuation.resume(returning: ToolResult(errorText: error.localizedDescription))
                 return
+            }
+            if let timeout {
+                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+                    if process.isRunning { process.terminate() }
+                }
+            }
+            if let input, let inputPipe {
+                try? inputPipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
+                try? inputPipe.fileHandleForWriting.close()
             }
             // Read before waiting: a tool blocks once its pipe is full.
             let data = output.fileHandleForReading.readDataToEndOfFile()

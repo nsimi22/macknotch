@@ -31,8 +31,8 @@ switch CommandLine.arguments.last {
 case "hover":
     for y in stride(from: 200.0, through: 8.0, by: -16.0) { mouse(.mouseMoved, CGPoint(x: screen.midX, y: y)) }
 case "modules":
-    // The icons are 36 points apart, starting at the left edge of the 720-point notch.
-    for index in 0..<19 { click(CGPoint(x: screen.midX - 329 + Double(index) * 36, y: 41)) }
+    // The icons are 34 points apart, starting at the left edge of the 720-point notch.
+    for index in 0..<20 { click(CGPoint(x: screen.midX - 330 + Double(index) * 34, y: 41)) }
 case "note":
     // The New Note button, then the middle of the editor.
     click(CGPoint(x: screen.midX, y: 180))
@@ -67,7 +67,7 @@ sleep 1
 
 # Only the notes module, so its button is at a known place.
 defaults write "$BUNDLE_ID" disabledModules -array \
-    dashboard media calendar day tasks timer weather health screenTime shelf clipboard system devices \
+    dashboard media calendar day tasks timer weather health screenTime notifications shelf clipboard system devices \
     reviews agents assistant prompter mirror
 "$INPUT.bin" leave
 open build/Perch.app

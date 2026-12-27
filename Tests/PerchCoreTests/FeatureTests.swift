@@ -194,7 +194,7 @@ final class ServiceTests: XCTestCase {
         {"items":[{"id":7,"title":"Fix it","html_url":"https://github.com/o/r/pull/1",
           "repository_url":"https://api.github.com/repos/o/r","user":{"login":"sam"}}]}
         """
-        let request = try XCTUnwrap(PullRequest.decode(Data(json.utf8)).first)
+        let request = try XCTUnwrap(PullRequest.fromGitHub(Data(json.utf8)).first)
         XCTAssertEqual(request.repository, "o/r")
         XCTAssertEqual(request.author, "sam")
     }
@@ -213,7 +213,7 @@ final class ServiceTests: XCTestCase {
     }
 
     func testOllamaMessages() throws {
-        let body = try Ollama.chatBody(model: "m", prompt: "hi")
+        let body = try ChatRequest.body(model: "m", messages: [ChatMessage(role: .user, text: "hi")])
         let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertEqual(sent["stream"] as? Bool, false)
         XCTAssertEqual((sent["messages"] as? [[String: String]])?.first?["content"], "hi")

@@ -11,6 +11,7 @@ public enum NotchModule: String, CaseIterable, Codable, Identifiable, Sendable {
     case weather
     case health
     case screenTime
+    case notifications
     case shelf
     case clipboard
     case system
@@ -35,6 +36,7 @@ public enum NotchModule: String, CaseIterable, Codable, Identifiable, Sendable {
         case .weather: "Weather"
         case .health: "Health"
         case .screenTime: "Screen Time"
+        case .notifications: "Notifications"
         case .shelf: "Shelf"
         case .clipboard: "Clipboard"
         case .system: "System"
@@ -59,6 +61,7 @@ public enum NotchModule: String, CaseIterable, Codable, Identifiable, Sendable {
         case .weather: "cloud.sun"
         case .health: "heart"
         case .screenTime: "hourglass"
+        case .notifications: "bell"
         case .shelf: "tray"
         case .clipboard: "doc.on.clipboard"
         case .system: "cpu"
@@ -98,6 +101,12 @@ public struct ModuleSelection: Equatable, Sendable {
         if current.map({ !enabled.contains($0) }) ?? true {
             current = visible.first
         }
+    }
+
+    /// Changes what is on, and stays on the current module if it can.
+    public mutating func replace(enabled modules: Set<NotchModule>) {
+        enabled = modules
+        if current.map({ !enabled.contains($0) }) ?? true { current = visible.first }
     }
 
     private static func ordered(_ modules: Set<NotchModule>) -> [NotchModule] {

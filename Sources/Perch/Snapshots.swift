@@ -16,6 +16,22 @@ enum Snapshots {
             state.isOpen = false
             model.timer.timer.toggle(at: Date())
         }
+        func approval(_ model: AppModel) {
+            let input = #"{"tool_name":"Bash","cwd":"/Users/me/sample-app","tool_input":{"command":"npm install && npm test"}}"#
+            model.approvals.requests = [ApprovalRequest(id: "1", hookInput: Data(input.utf8))].compactMap { $0 }
+        }
+        try scene("closed-approval", in: folder) { model, state in
+            state.isOpen = false
+            approval(model)
+        }
+        try scene("approval", in: folder) { model, _ in
+            approval(model)
+            model.modules.select(.agents)
+        }
+        try scene("reviews-connect", in: folder) { model, _ in
+            model.reviews.accounts = []
+            model.modules.select(.reviews)
+        }
         try scene("drop-files", in: folder) { _, state in state.overlay = .drop(hovered: .airDrop) }
         try scene("drop-files-shelf", in: folder) { _, state in state.overlay = .drop(hovered: .shelf) }
         try scene("snap-window", in: folder) { _, state in state.overlay = .snap(hovered: .leftHalf) }
@@ -24,8 +40,10 @@ enum Snapshots {
                 model.modules.select(module)
             }
         }
+        let player = LockScreenView(media: try sampleModel().media).padding(20).background(.indigo)
+        try render(player, size: CGSize(width: 400, height: 144)).write(to: folder.appendingPathComponent("lock-screen.png"))
         let settings = SettingsView(model: try sampleModel()).background(Color(nsColor: .windowBackgroundColor))
-        try render(settings, size: CGSize(width: 420, height: 560))
+        try render(settings, size: CGSize(width: 420, height: 1500))
             .write(to: folder.appendingPathComponent("settings.png"))
     }
 
@@ -138,24 +156,39 @@ enum Snapshots {
             BluetoothDevice(name: "Magic Mouse", kind: "Mouse", batteries: [.init(part: "", percent: 64)]),
         ]
 
-        model.reviews.hasToken = true
-        if let url = URL(string: "https://github.com") {
-            model.reviews.toReview = [
-                PullRequest(id: 1, title: "Speed up the search page", repository: "sample/app", author: "sam", url: url),
-            ]
-            model.reviews.mine = [
-                PullRequest(id: 2, title: "Fix the login button", repository: "sample/app", author: "you", url: url),
-            ]
+        model.reviews.accounts = [ReviewService.github, .gitlab, .jira].compactMap {
+            ReviewAccount(service: $0, host: "sample.example.com", email: "you@example.com")
         }
+        func request(_ title: String, _ place: String, _ author: String) -> PullRequest {
+            PullRequest(title: title, repository: place, author: author, url: URL(fileURLWithPath: "/\(title)"))
+        }
+        model.reviews.toReview = [
+            request("Speed up the search page", "sample/app", "sam"), request("Add dark icons", "sample/site", "alex"),
+        ]
+        model.reviews.mine = [request("Fix the login button", "sample/app", "you")]
+        model.reviews.issues = [request("Search is slow on old phones", "APP-12", "In Progress")]
+        model.notifications.isEnabled = true
+        model.notifications.access = .granted
+        model.notifications.items = [
+            DeliveredNotification(id: 2, app: "com.apple.MobileSMS", title: "Sam", text: "Lunch at 12?", date: now),
+            DeliveredNotification(
+                id: 1, app: "com.apple.mail", title: "Travel desk", text: "Your trip on Friday is booked", date: now
+            ),
+        ]
+        model.health.phone = PhoneHealth(text: "Steps: 8,234\nSleep: 7 h 10 min")
         let log = #"{"type":"assistant","cwd":"/Users/me/sample-app","message":{"content":"All tests pass now."}}"#
         model.agents.sessions = [0.0, 1500].compactMap {
             AgentSession(id: "\($0)", log: log, updatedAt: now.addingTimeInterval(-$0))
         }
+        model.approvals.isInstalled = true
+        model.approvals.requests = []
+        model.assistant.provider = .claude
+        model.assistant.models = ClaudeCode.models
         model.assistant.isAvailable = true
-        model.assistant.models = ["sample-model"]
-        model.assistant.model = "sample-model"
-        model.assistant.prompt = "What is a good name for a bird app?"
-        model.assistant.reply = "Perch works well: it is short, and easy to remember."
+        model.assistant.messages = [
+            ChatMessage(role: .user, text: "What is a good name for a bird app?"),
+            ChatMessage(role: .assistant, text: "Perch works well: it is short, and easy to remember."),
+        ]
         model.prompterText = "Hello, and welcome. Today I want to show you something new."
         model.launcher.apps = ["Safari", "Calendar", "Music"].map { name in
             URL(fileURLWithPath: name == "Safari" ? "/Applications/Safari.app" : "/System/Applications/\(name).app")
