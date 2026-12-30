@@ -41,8 +41,17 @@ public enum MediaPlayer: String, CaseIterable, Sendable {
         }
     }
 
+    /// Ends a script early when the player is closed. A player announces a change as it quits, so
+    /// it can be open when Perch checks and gone once the script runs, and `tell` would reopen it.
+    private var stopIfClosed: String {
+        "if application id \"\(bundleID)\" is not running then return \"stopped\""
+    }
+
     public func script(for command: Command) -> String {
-        "tell application id \"\(bundleID)\" to \(command.rawValue)"
+        """
+        \(stopIfClosed)
+        tell application id "\(bundleID)" to \(command.rawValue)
+        """
     }
 
     /// Saves the current track's cover to a file. Only Music needs this, since Spotify gives a
@@ -52,6 +61,7 @@ public enum MediaPlayer: String, CaseIterable, Sendable {
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         return """
+        \(MediaPlayer.appleMusic.stopIfClosed)
         tell application id "\(MediaPlayer.appleMusic.bundleID)" to set cover to raw data of artwork 1 of current track
         set output to open for access POSIX file "\(escaped)" with write permission
         write cover to output
@@ -60,10 +70,11 @@ public enum MediaPlayer: String, CaseIterable, Sendable {
     }
 
     /// Prints the fields `NowPlaying.init(player:scriptOutput:capturedAt:)` reads, or just
-    /// "stopped". Only run it while the player is open, since AppleScript would launch it.
+    /// "stopped", also when the player is closed.
     public var statusScript: String {
         let artwork = self == .spotify ? "artwork url of current track" : "\"\""
         return """
+        \(stopIfClosed)
         set sep to character id 31
         tell application id "\(bundleID)"
             if player state is stopped then return "stopped"

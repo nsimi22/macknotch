@@ -72,6 +72,17 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertFalse(track.isSameTrack(as: other))
     }
 
+    func testScriptsCheckThePlayerIsOpenFirst() {
+        for player in MediaPlayer.allCases {
+            let commands: [MediaPlayer.Command] = [.playPause, .next, .previous]
+            var sources = [player.statusScript] + commands.map(player.script(for:))
+            if player == .appleMusic { sources.append(MediaPlayer.appleMusicArtworkScript(savingTo: "/tmp/cover")) }
+            for source in sources {
+                XCTAssertTrue(source.hasPrefix("if application id \"\(player.bundleID)\" is not running then return"), source)
+            }
+        }
+    }
+
     func testArtworkScriptEscapesThePath() {
         let script = MediaPlayer.appleMusicArtworkScript(savingTo: "/tmp/a\"b\\c")
         XCTAssertTrue(script.contains(#"POSIX file "/tmp/a\"b\\c""#), script)
